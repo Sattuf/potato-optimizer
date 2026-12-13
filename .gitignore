@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Data (never commit data files; keep folder placeholders)
+data/**
+!data/**/
+!data/**/.gitkeep
+*.parquet
+*.csv
+!tests/fixtures/**/*.csv
+
+# Experiment outputs and caches
+experiments/results/
+experiments/**/outputs/
+.cache/
+mlruns/
+
+# Notebooks checkpoints / IDE
+.ipynb_checkpoints/
+.vscode/
+.idea/
