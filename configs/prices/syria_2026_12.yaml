@@ -1,0 +1,72 @@
+# الأسعار والتكاليف، سوريا، كانون الأول 2026
+# مهم: كل أسعار 2026 بالليرة السورية الجديدة (SYP_new). الليرة الجديدة = 100 ليرة قديمة.
+# سعر "9-12 ألف ليرة" المتداول هو نفسه 90-120 ليرة جديدة.
+currency: SYP_new
+retrieved: 2026-12-14
+
+exchange_rate:
+  official_mid_syp_per_usd: 134.50
+  official_date: 2026-11-25
+  official_source: "يورونيوز عربي، 27/11/2026: المركزي خفّض الليرة 10.2% والسعر الوسطي 134.50 ليرة جديدة"
+  parallel_syp_per_usd: 150
+  parallel_date: 2026-11-18
+  parallel_source: "BBC عربي عبر شفق نيوز، 18/11/2026: الدولار عند 150 ليرة جديدة"
+  use_for_model: official_mid_syp_per_usd   # سجّل الاختيار مع التاريخ
+
+potato_price:
+  # السعر الذي يقبضه المزارع أقل من الجملة في دمشق. لا يوجد رقم منشور لسعر المزرعة في حلب لعام 2026.
+  wholesale_damascus_last_6_months_syp_kg: [60, 70]
+  wholesale_damascus_now_syp_kg: 80          # "أكثر من 80"
+  retail_now_syp_kg: [90, 120]
+  source: "سانا، تقرير 25-26/11/2026 (sana.sy/reports/2644993)، تصريح رئيس لجنة سوق الهال بالزبلطاني"
+  model_base_usd_t: 483    # 65 ليرة/كغ ÷ 134.50 × 1000
+  model_low_usd_t: 300     # سعر الصنف الصناعي في هال إدلب 2023 (275-300$)
+  model_high_usd_t: 595    # 80 ليرة/كغ ÷ 134.50 × 1000
+  placeholder: true
+  note: "سعر المزرعة الفعلي غير معروف. استخدم المجال كاملاً في تحليل الحساسية."
+
+seed:
+  gov_open_field_syp_t: 58950
+  gov_screenhouse_syp_t: 95200
+  date: 2026-01-19
+  source: "سانا (sana.sy/economy/2389980): أسعار المؤسسة العامة لإكثار البذار للعروة الربيعية 2026"
+  note: >
+    الأسعار حُددت في كانون الثاني حين كان السعر الرسمي نحو 110 ليرات جديدة للدولار
+    (11 ألف قديمة، الجزيرة 19/01/2026)، أي نحو 536 $/طن. بذار القطاع الخاص المستورد أغلى:
+    1100 $/طن في درعا، كانون الثاني 2023 (عنب بلدي).
+  seed_rate_kg_ha:
+    value: 2500
+    range: [1200, 3000]
+    placeholder: true
+    note: >
+      الحد الأدنى 1200 كغ/هكتار من مشروع مارع (تلفزيون سوريا). القيمة 2500 تقدير مستنتج:
+      كلفة البذار في إدلب 2023 كانت 250$/دونم، وسعر البذار نحو 1000-1100$/طن.
+
+production_cost:
+  # لا توجد أرقام منشورة لعام 2026 لحلب. هذه أرقام 2023 بالدولار من إدلب وريف حلب الغربي.
+  idlib_west_aleppo_2023_usd_per_dunum:
+    total: 800
+    items:
+      land_rent: 150
+      seed: 250
+      organic_manure: 140
+      other_fertilizers: 45
+      pesticides: 100
+      harvest_and_sacks: 100
+      fuel_transport_irrigation: 100
+      tractor_harvest: 25
+    note: "البنود لا تجمع إلى 800 بالضبط في المصدر. العروة الصيفية. الدونم = 0.1 هكتار."
+    source: "عنب بلدي، 19/07/2023 (enabbaladi.net/651173)"
+  taftanaz_2023_usd_per_ha: 4000
+  taftanaz_source: "Enab Baladi English, 12/2023: تشمل الري والعمالة والنقل وعمولة الهال"
+  labor_2026_syp_per_hour: 120
+  labor_source: "عنب بلدي، 14/07/2026 (enabbaladi.net/816543)، درعا"
+  model_base_usd_ha: 5000
+  model_range_usd_ha: [4000, 8000]
+  placeholder: true
+  todo: "اسأل مديرية زراعة حلب أو مزارعاً من المنطقة عن تكاليف 2026."
+
+water_cost:
+  value_usd_m3: null
+  placeholder: true
+  note: "لا يوجد رقم منشور. الري من آبار خاصة، والكلفة الحقيقية هي الوقود أو الكهرباء للضخ."

@@ -1,0 +1,75 @@
+# Task 13: one optimized spring plan per Aleppo field site, run directly on AquaCrop.
+# The owner's files (sites, prices, benchmarks) are read as they are; this file only adds
+# what they do not say. Decisions taken with the project owner on 2026-12-14.
+name: aleppo_spring_2026
+seed: 20261214
+sites:
+  - configs/sites/aleppo_south_tel_hadya.yaml
+  - configs/sites/aleppo_west_atarib.yaml
+processed_dir: data/processed
+# Spunta has no AquaCrop crop file of its own: the project's generic potato parameters are
+# used and only the label says Spunta (the benchmark file notes AquaCrop separates cultivars
+# mainly by season length). PLACEHOLDER until Spunta is calibrated on field data (task 5).
+cultivar: configs/cultivars/potato_local.yaml
+cultivar_label: Spunta
+prices: configs/prices/syria_2026_12.yaml
+benchmarks: configs/benchmarks/aleppo_potato.yaml   # comparison only, never a model input
+# Values the price file does not give (owner decision 2026-12-14). All PLACEHOLDER.
+assumptions:
+  water_price_usd_m3:
+    value: 0.10
+    placeholder: true
+    source: "Project placeholder (configs/prices/placeholder_usd.yaml). The real cost is diesel or electricity for pumping from private wells; not published."
+  n_price_usd_kg:
+    value: 1.20
+    placeholder: true
+    source: "Project placeholder (configs/prices/placeholder_usd.yaml): USD per kg of N, not per kg of fertiliser product."
+  seed_tuber_mass_g:
+    value: 50.0
+    placeholder: true
+    source: "Project placeholder (configs/prices/placeholder_usd.yaml): converts plants/ha into tonnes of seed."
+  # Seed, mineral fertiliser and irrigation are priced by the model from the plan itself, so
+  # they are taken out of the owner's total cost; the rest of the total is a fixed cost.
+  modelled_cost_items: [seed, other_fertilizers, fuel_transport_irrigation]
+# Every point gets these data sources and this irrigation hardware.
+site_template:
+  placeholder: true
+  weather: {source: nasa_power, start_year: 1995, end_year: 2024, quick_years: 3, max_gap_days: 3}
+  soil:
+    source: soilgrids
+    properties: [bdod, clay, sand, silt, soc]
+    depths: ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm", "100-200cm"]
+  management:
+    placeholder: true
+    irrigation_method: sprinkler
+    # PLACEHOLDER: application efficiency of hand-move / solid-set sprinklers is commonly
+    # 65-85 % (FAO Irrigation Water Management, Training Manual 3/5); 75 % is the middle.
+    application_efficiency_pct: 75
+    max_irrigation_event_mm: 25
+    season_max_days: 250
+# The owner's reference date (1 February = day 32) is also evaluated for every optimum.
+reference_planting_doy: 32
+objective: mean_profit
+bounds:
+  placeholder: true
+  # Ministry of Agriculture's best window for Aleppo: 15 January (doy 15) - 15 February (doy 46).
+  planting_doy: {low: 15, high: 46}
+  plant_density_per_ha: {low: 30000, high: 60000}
+  smt1_pct: {low: 20, high: 90}
+  smt_pct: {low: 10, high: 90}
+  n_splits: 2
+  n_dose_kg_ha: {low: 0, high: 150}
+  n_dose_dap: {low: 0, high: 80}
+constraints:
+  placeholder: true
+  # No published quota for private wells: set loose so the water the optimum wants is visible.
+  max_mean_irrigation_mm: 800
+  # Upper end of the owner's cost range (configs/prices/syria_2026_12.yaml, 4000-8000 $/ha).
+  max_mean_cost_per_ha: 8000
+  max_total_n_kg_ha: 250
+quick: {years: {first: 2022, last: 2024}, n_evals: 40, pop_size: 8, n_jobs: 2}
+full: {years: {first: 2005, last: 2024}, n_evals: 1000, pop_size: 20, n_jobs: 4}
+de: {variant: "DE/rand/1/bin", CR: 0.7, F: 0.8}
+# Prices for the profit-vs-price curve of each optimum (USD/t, from the price file's range).
+price_curve_points: 7
+output_dir: experiments/results/aleppo

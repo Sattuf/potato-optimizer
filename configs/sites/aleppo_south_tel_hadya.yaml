@@ -1,0 +1,23 @@
+# موقع الاختبار الجنوبي: محطة تل حديا (إيكاردا سابقاً)، ريف حلب الجنوبي
+# الطقس والتربة يُجلبان آلياً من الإحداثيات (NASA POWER / SoilGrids)، لذلك لا أرقام مناخية هنا.
+site_id: aleppo_south_tel_hadya
+name_ar: "ريف حلب الجنوبي - تل حديا"
+lat: 36.011
+lon: 36.931
+elevation_m: 284
+coords_note: >
+  الإحداثيات هي المستخدمة عادة لمحطة تل حديا في أبحاث إيكاردا، وتتفق مع وصف المحطة
+  بأنها على بعد نحو 30 كم جنوب حلب. لم أجد مصدراً على الإنترنت يذكر الرقم حرفياً في هذا البحث.
+  تحقّق منها على الخريطة قبل الاعتماد.
+placeholder: true
+verified: partial
+source:
+  - "Ryan et al., ICARDA research station description, ageconsearch.umn.edu/record/231361 (المحطة 950 هكتار، 30 كم جنوب حلب)"
+soil:
+  source: soilgrids        # يُجلب آلياً
+  expected_texture: clay   # توقع فقط للتحقق من نتيجة SoilGrids، وليس مُدخلاً
+irrigation:
+  method: sprinkler        # افتراض مؤقت
+  water_source: wells
+  placeholder: true
+  note: "الآبار هي المصدر الرئيسي للمياه في حلب (إيكاردا). طريقة الري السائدة غير موثقة لهذه النقطة."

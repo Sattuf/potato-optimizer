@@ -7,6 +7,7 @@ interface, so no optimizer code changes.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -34,6 +35,7 @@ class Evaluation:
     mean_cost: float
     n_kg_ha: float
     profits: tuple[float, ...]
+    mean_et: float = math.nan  # seasonal evapotranspiration, mm (NaN for the surrogate)
 
 
 class Evaluator(Protocol):
@@ -45,15 +47,15 @@ class Evaluator(Protocol):
 
 
 def season_cost(plan: Plan, irrigation_mm: float, prices: PricesConfig) -> float:
-    """Variable cost of one season: water + nitrogen + seed tubers."""
+    """Cost of one season: water + nitrogen + seed tubers + fixed other costs."""
     water = irrigation_mm * M3_PER_MM_HA * prices.water_price_per_m3
     nitrogen = plan.n_total_kg_ha * prices.n_price_per_kg
     seed_t = plan.plant_density_per_ha * prices.seed_tuber_mass_g / G_PER_T
-    return water + nitrogen + seed_t * prices.seed_price_per_t
+    return water + nitrogen + seed_t * prices.seed_price_per_t + prices.other_costs_per_ha
 
 
 def season_profit(plan: Plan, result: SimResult, prices: PricesConfig) -> float:
-    """Profit = yield x price - (water + nitrogen + seed) costs."""
+    """Profit = yield x price - season cost (water, nitrogen, seed and other costs)."""
     revenue = result.yield_t_ha * prices.potato_price_per_t
     return revenue - season_cost(plan, result.irrigation_mm, prices)
 
@@ -70,6 +72,7 @@ def summarize(plan: Plan, results: list[SimResult], prices: PricesConfig) -> Eva
         mean_cost=float(np.mean(costs)),
         n_kg_ha=plan.n_total_kg_ha,
         profits=tuple(float(p) for p in profits),
+        mean_et=float(np.mean([r.et_mm for r in results])),
     )
 
 

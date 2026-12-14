@@ -174,6 +174,8 @@ def simulate(
     harvest = pd.Timestamp(season["Harvest Date (YYYY/MM/DD)"]).date()
     growth = model.get_crop_growth()
     growth = growth[growth["dap"] > 0]
+    flux = model.get_water_flux()
+    flux = flux[flux["dap"] > 0]
 
     season_days = (harvest - planting).days
     n_eff = effective_nitrogen(plan.n_doses, cultivar.nitrogen, season_days)
@@ -193,6 +195,7 @@ def simulate(
         n_kg_ha=plan.n_total_kg_ha,
         n_effective_kg_ha=n_eff,
         daily=growth.reset_index(drop=True) if keep_daily else None,
+        et_mm=float(flux["Tr"].sum() + flux["Es"].sum()),
     )
 
 
