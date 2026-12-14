@@ -103,6 +103,75 @@ class CultivarConfig(StrictModel):
     nitrogen: NitrogenConfig
 
 
+class Range(StrictModel):
+    """A closed numeric interval ``[low, high]``."""
+
+    low: float
+    high: float
+
+    @model_validator(mode="after")
+    def _check_order(self) -> Range:
+        if self.high < self.low:
+            msg = "high must be >= low"
+            raise ValueError(msg)
+        return self
+
+
+class YearSpan(StrictModel):
+    """Inclusive range of weather years."""
+
+    first: int
+    last: int
+
+    @model_validator(mode="after")
+    def _check_order(self) -> YearSpan:
+        if self.last < self.first:
+            msg = "last must be >= first"
+            raise ValueError(msg)
+        return self
+
+    def years(self) -> list[int]:
+        """All years in the span."""
+        return list(range(self.first, self.last + 1))
+
+
+class PlanSampling(StrictModel):
+    """Ranges used to draw random management plans."""
+
+    placeholder: bool
+    planting_doy: Range
+    plant_density_per_ha: Range
+    smt_pct: Range
+    max_n_doses: int = Field(ge=0)
+    n_dose_kg_ha: Range
+    n_dose_dap: Range
+
+
+class NoiseConfig(StrictModel):
+    """Measurement noise added to synthetic observations."""
+
+    yield_rel: float = Field(ge=0, lt=1)
+    biomass_rel: float = Field(ge=0, lt=1)
+    date_days: int = Field(ge=0)
+
+
+class TwinConfig(StrictModel):
+    """Configuration of the twin experiment (``configs/experiments/twin.yaml``)."""
+
+    name: str
+    seed: int
+    site: Path
+    processed_dir: Path
+    truth_cultivar: Path
+    hidden_params: list[str] = Field(min_length=1)
+    n_fields: int = Field(gt=0)
+    quick_n_fields: int = Field(gt=0)
+    years: YearSpan
+    plan_sampling: PlanSampling
+    noise: NoiseConfig
+    output_dir: Path
+
+
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:
     """Read a YAML file and validate it into ``model``.
 

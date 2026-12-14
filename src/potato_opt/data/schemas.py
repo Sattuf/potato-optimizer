@@ -14,7 +14,10 @@ import pandas as pd
 import pandera.pandas as pa
 from pandera.typing import Series
 
-TEXTURE_SUM_TOLERANCE_PCT = 5.0  # SoilGrids predicts sand/silt/clay independently.
+TEXTURE_SUM_TOLERANCE_PCT = 5.0
+# Fresh potato yield plausibility range (t/ha): from total crop failure-level yields
+# to above the best commercial yields reported worldwide.
+YIELD_RANGE_T_HA = (5.0, 80.0)  # SoilGrids predicts sand/silt/clay independently.
 
 
 class WeatherSchema(pa.DataFrameModel):
@@ -80,3 +83,47 @@ class SoilSchema(pa.DataFrameModel):
         top = df["depth_top_cm"].to_numpy()
         bottom = df["depth_bottom_cm"].to_numpy()
         return bool(top[0] == 0 and (bottom > top).all() and (top[1:] == bottom[:-1]).all())
+
+
+class FieldObservationSchema(pa.DataFrameModel):
+    """One row per field-season: management applied and what was observed.
+
+    The same schema is used for synthetic (twin) and, later, real field data.
+    """
+
+    field_id: Series[int] = pa.Field(unique=True, ge=0)
+    year: Series[int] = pa.Field(ge=1981)
+    planting_doy: Series[int] = pa.Field(ge=1, le=365)
+    plant_density_per_ha: Series[float] = pa.Field(gt=0)
+    smt_pct: Series[float] = pa.Field(ge=0, le=100, alias=r"^smt[1-4]_pct$", regex=True)
+    n_kg_ha_dose: Series[float] = pa.Field(ge=0, alias=r"^n\d+_kg_ha$", regex=True)
+    n_dap_dose: Series[int] = pa.Field(ge=0, alias=r"^n\d+_dap$", regex=True)
+    date_planting: Series[pd.Timestamp]
+    date_emergence: Series[pd.Timestamp]
+    date_tuber_init: Series[pd.Timestamp]
+    date_maturity: Series[pd.Timestamp]
+    yield_t_ha: Series[float] = pa.Field(ge=YIELD_RANGE_T_HA[0], le=YIELD_RANGE_T_HA[1])
+    biomass_t_ha: Series[float] = pa.Field(gt=0)
+    irrigation_mm: Series[float] = pa.Field(ge=0)
+    n_kg_ha: Series[float] = pa.Field(ge=0)
+
+    class Config:
+        """No missing values anywhere; coerce dtypes."""
+
+        coerce = True
+
+    @pa.dataframe_check
+    @classmethod
+    def stages_in_order(cls, df: pd.DataFrame) -> pd.Series[bool]:
+        """Emergence after planting, tuber initiation after emergence, maturity last."""
+        return (
+            (df["date_emergence"] > df["date_planting"])
+            & (df["date_tuber_init"] > df["date_emergence"])
+            & (df["date_maturity"] > df["date_tuber_init"])
+        )
+
+    @pa.dataframe_check
+    @classmethod
+    def no_missing(cls, df: pd.DataFrame) -> bool:
+        """No missing value in any column."""
+        return not bool(df.isna().any().any())

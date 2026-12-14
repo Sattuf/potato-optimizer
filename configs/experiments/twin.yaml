@@ -1,0 +1,25 @@
+# Twin experiment: synthetic "field observations" from a hidden cultivar.
+name: twin
+seed: 20261214
+site: configs/sites/al_ghab.yaml
+processed_dir: data/processed
+truth_cultivar: configs/cultivars/twin_truth.yaml
+hidden_params: [HIstart, Maturity, WP, HI0]
+n_fields: 50
+quick_n_fields: 10
+years: {first: 2005, last: 2024}
+# Ranges the synthetic fields' management is drawn from (uniformly). Spring season.
+plan_sampling:
+  placeholder: true
+  planting_doy: {low: 40, high: 90}
+  plant_density_per_ha: {low: 30000, high: 60000}
+  smt_pct: {low: 20, high: 80}
+  max_n_doses: 3
+  n_dose_kg_ha: {low: 20, high: 120}
+  n_dose_dap: {low: 0, high: 80}
+# Measurement noise added to the simulated truth.
+noise:
+  yield_rel: 0.07     # yield multiplied by U(1 - 0.07, 1 + 0.07)
+  biomass_rel: 0.07   # same for final biomass
+  date_days: 3        # each stage date shifted by an integer in [-3, +3]
+output_dir: data/simulations

@@ -1,0 +1,22 @@
+# HIDDEN "TRUE" CULTIVAR FOR THE TWIN EXPERIMENT (synthetic, not a real variety).
+# The calibration (task 5) starts from potato_local.yaml and must recover the four
+# values marked "hidden" below to within 10 %. Each one is a deliberate shift of the
+# AquaCrop PotatoLocalGDD default (shown in the comment), chosen so that it changes the
+# observations by clearly more than the added measurement noise.
+name: twin_truth
+placeholder: true
+aquacrop_base: PotatoLocalGDD
+params:
+  YldWC: 20
+  HIstart: 560    # hidden; default 506 GDD  (start of tuber formation)
+  Maturity: 1700  # hidden; default 1613 GDD (physiological maturity)
+  WP: 19.5        # hidden; default 18 g/m2  (normalized water productivity)
+  HI0: 0.78       # hidden; default 0.85     (reference harvest index)
+nitrogen:
+  placeholder: true
+  soil_supply_kg_ha: 60
+  response_rate_per_kg: 0.012
+  timing_efficiency:
+    - {until_dap: 30, efficiency: 0.7}
+    - {until_dap: 70, efficiency: 1.0}
+    - {until_dap: 366, efficiency: 0.5}
