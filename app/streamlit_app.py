@@ -175,14 +175,14 @@ def goal_dialog(goal: str) -> None:
                 min_value=0.0,
                 max_value=150.0,
                 value=35.0,
-                key="min_cost_mean_yield",
+                key="cost_floor_mean",
             ),
             "min_p10_yield_t_ha": c2.number_input(
                 "Bad-year yield at least (t/ha)",
                 min_value=0.0,
                 max_value=150.0,
                 value=25.0,
-                key="min_cost_p10_yield",
+                key="cost_floor_bad",
             ),
         }
         limits = _limit_inputs(goal, budget=False)

@@ -169,7 +169,7 @@ def test_streamlit_page_gives_plan_within_a_minute(live_api, monkeypatch) -> Non
 
 def test_lowest_cost_dialog(live_api, monkeypatch) -> None:
     at = _page(live_api, monkeypatch)
-    _submit_goal(at, "min_cost", min_cost_mean_yield=30.0, min_cost_p10_yield=20.0)
+    _submit_goal(at, "min_cost", cost_floor_mean=30.0, cost_floor_bad=20.0)
     labels = [m.label for m in at.metric]
     assert labels[0] == "Cost (USD/ha)"  # the goal's own number comes first
     assert "Bad-year yield, P10 (t/ha)" in labels
