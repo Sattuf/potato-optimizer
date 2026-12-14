@@ -14,13 +14,16 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import httpx
+import pandas as pd
 
 from potato_opt import __version__
-from potato_opt.config import load_site
+from potato_opt.config import SiteConfig, load_site
 from potato_opt.data import soil as soil_mod
 from potato_opt.data import weather as weather_mod
 from potato_opt.data.schemas import SoilSchema, WeatherSchema
@@ -28,6 +31,55 @@ from potato_opt.data.schemas import SoilSchema, WeatherSchema
 DEFAULT_OUT = Path("data/processed")
 DEFAULT_CACHE = Path("data/raw/cache")
 HTTP_TIMEOUT_S = 120.0
+
+
+@dataclass(frozen=True)
+class FetchedData:
+    """Validated weather and soil for one point, plus provenance."""
+
+    weather: pd.DataFrame
+    soil: pd.DataFrame
+    elevation_m: float
+    cleaning_report: dict[str, Any]
+
+
+def fetch_site_data(
+    site: SiteConfig,
+    *,
+    cache_dir: Path = DEFAULT_CACHE,
+    quick: bool = False,
+    client: httpx.Client | None = None,
+) -> FetchedData:
+    """Download, clean and validate weather and soil for ``site`` (nothing written to disk).
+
+    Args:
+        site: Site configuration (any coordinates; the API builds one per request).
+        cache_dir: Folder for raw API responses (re-runs do not hit the network).
+        quick: Only the last ``weather.quick_years`` years.
+        client: Optional httpx client (tests inject a mock transport).
+
+    Returns:
+        Weather and soil that passed their pandera schemas.
+    """
+    own_client = client is None
+    http = client or httpx.Client(timeout=HTTP_TIMEOUT_S)
+    try:
+        start, end = weather_mod.year_window(
+            site.weather.start_year, site.weather.end_year, site.weather.quick_years, quick=quick
+        )
+        power = weather_mod.fetch_power(http, site.lat, site.lon, start, end, cache_dir)
+        soilgrids = soil_mod.fetch_soilgrids(
+            http, site.lat, site.lon, site.soil.properties, site.soil.depths, cache_dir
+        )
+    finally:
+        if own_client:
+            http.close()
+
+    raw_weather, elevation = weather_mod.parse_power(power)
+    clean, report = weather_mod.clean_weather(raw_weather, site.weather.max_gap_days)
+    weather = WeatherSchema.validate(weather_mod.add_et0(clean, site.lat, elevation))
+    soil = SoilSchema.validate(soil_mod.parse_soilgrids(soilgrids))
+    return FetchedData(weather=weather, soil=soil, elevation_m=elevation, cleaning_report=report)
 
 
 def fetch_site(
@@ -51,24 +103,8 @@ def fetch_site(
         Paths of the written ``weather``, ``soil`` and ``meta`` files.
     """
     site = load_site(site_path)
-    own_client = client is None
-    http = client or httpx.Client(timeout=HTTP_TIMEOUT_S)
-    try:
-        start, end = weather_mod.year_window(
-            site.weather.start_year, site.weather.end_year, site.weather.quick_years, quick=quick
-        )
-        power = weather_mod.fetch_power(http, site.lat, site.lon, start, end, cache_dir)
-        soilgrids = soil_mod.fetch_soilgrids(
-            http, site.lat, site.lon, site.soil.properties, site.soil.depths, cache_dir
-        )
-    finally:
-        if own_client:
-            http.close()
-
-    raw_weather, elevation = weather_mod.parse_power(power)
-    clean, report = weather_mod.clean_weather(raw_weather, site.weather.max_gap_days)
-    weather = WeatherSchema.validate(weather_mod.add_et0(clean, site.lat, elevation))
-    soil = SoilSchema.validate(soil_mod.parse_soilgrids(soilgrids))
+    data = fetch_site_data(site, cache_dir=cache_dir, quick=quick, client=client)
+    weather, soil = data.weather, data.soil
 
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {
@@ -82,13 +118,13 @@ def fetch_site(
         "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         "potato_opt_version": __version__,
         "site": site.model_dump(),
-        "elevation_m": elevation,
+        "elevation_m": data.elevation_m,
         "weather": {
             "source": "NASA POWER daily point API, community AG",
             "start": str(weather["date"].min().date()),
             "end": str(weather["date"].max().date()),
             "rows": len(weather),
-            "cleaning": report,
+            "cleaning": data.cleaning_report,
             "et0": "FAO-56 Penman-Monteith, ea from RH mean (eq. 19)",
         },
         "soil": {"source": "ISRIC SoilGrids v2.0 mean", "layers": len(soil)},

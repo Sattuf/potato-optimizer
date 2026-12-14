@@ -348,6 +348,72 @@ class SurrogateConfig(StrictModel):
     output_dir: Path
 
 
+class SiteTemplate(StrictModel):
+    """Data-source and farm-practice settings applied to any requested point (API)."""
+
+    placeholder: bool
+    weather: WeatherSource
+    soil: SoilSource
+    management: ManagementConfig
+
+
+class ApiSurrogate(StrictModel):
+    """Where the trained surrogate lives and where it may be trusted."""
+
+    site: Path
+    models_dir: Path
+    max_distance_km: float = Field(gt=0)
+    window_days: int = Field(gt=0)
+
+
+class ApiLimits(StrictModel):
+    """Hard limits that keep the API responsive and hard to abuse."""
+
+    max_years: int = Field(ge=1)
+    max_evals_aquacrop: int = Field(ge=1)
+    max_evals_surrogate: int = Field(ge=1)
+    max_active_jobs: int = Field(ge=1)
+    max_queued_jobs: int = Field(ge=0)
+    max_stored_jobs: int = Field(ge=1)
+    rate_limit_per_minute: int = Field(ge=1)
+    max_body_bytes: int = Field(ge=256)
+
+
+class ApiDefaults(StrictModel):
+    """Values used when a request leaves an option out."""
+
+    years: int = Field(ge=1)
+    n_evals_aquacrop: int = Field(ge=1)
+    n_evals_surrogate: int = Field(ge=1)
+    pop_size: int = Field(ge=2)
+    seed: int
+
+
+class ApiConfig(StrictModel):
+    """Configuration of the HTTP API (task 10)."""
+
+    name: str
+    site_template: SiteTemplate
+    coordinate_decimals: int = Field(ge=0, le=6)
+    cultivar: Path
+    prices: Path
+    optimize_base: Path
+    surrogate: ApiSurrogate
+    limits: ApiLimits
+    defaults: ApiDefaults
+
+    @model_validator(mode="after")
+    def _defaults_within_limits(self) -> ApiConfig:
+        d, lim = self.defaults, self.limits
+        if d.years > lim.max_years or d.n_evals_aquacrop > lim.max_evals_aquacrop:
+            msg = "defaults exceed limits"
+            raise ValueError(msg)
+        if d.n_evals_surrogate > lim.max_evals_surrogate:
+            msg = "defaults exceed limits"
+            raise ValueError(msg)
+        return self
+
+
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:
     """Read a YAML file and validate it into ``model``.
 
