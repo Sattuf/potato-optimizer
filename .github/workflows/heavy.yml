@@ -10,6 +10,7 @@ on:
         required: true
         type: choice
         options:
+          - pareto
           - compare
           - optimize-de
           - calibration
@@ -145,4 +146,23 @@ jobs:
             experiments/results/compare/full/summary.md
             experiments/results/compare/full/convergence.png
             experiments/results/compare/full/convergence_curves.csv
+          retention-days: 90
+
+  pareto:
+    if: inputs.experiment == 'pareto'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --python 3.11 --all-extras --locked
+      - name: Weather and soil (30 years)
+        run: uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --full
+      - name: NSGA-II profit vs water
+        run: uv run python -m potato_opt.optimize.pareto --full
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pareto-full
+          path: experiments/results/pareto/full/
           retention-days: 90
