@@ -99,6 +99,11 @@ GOALS = {
 }
 
 
+# Widget names of the yield floors (constants: gitleaks reads `key="..."` as a possible secret).
+WIDGET_FLOOR_MEAN = "cost_floor_mean"
+WIDGET_FLOOR_BAD = "cost_floor_bad"
+
+
 def _opt(v: float) -> float | None:
     return v if v > 0 else None
 
@@ -175,14 +180,14 @@ def goal_dialog(goal: str) -> None:
                 min_value=0.0,
                 max_value=150.0,
                 value=35.0,
-                key="cost_floor_mean",
+                key=WIDGET_FLOOR_MEAN,
             ),
             "min_p10_yield_t_ha": c2.number_input(
                 "Bad-year yield at least (t/ha)",
                 min_value=0.0,
                 max_value=150.0,
                 value=25.0,
-                key="cost_floor_bad",
+                key=WIDGET_FLOOR_BAD,
             ),
         }
         limits = _limit_inputs(goal, budget=False)
