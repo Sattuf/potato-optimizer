@@ -25,6 +25,7 @@ from potato_opt.sim.nitrogen import effective_nitrogen, n_yield_factor
 VAN_BEMMELEN_FACTOR = 1.724
 G_PER_KG_TO_PCT = 0.1
 CM_TO_M = 0.01
+G_M2_TO_T_HA = 0.01  # 1 g/m2 = 10 kg/ha = 0.01 t/ha
 AQUACROP_SMT_METHOD = 1  # "irrigate when soil moisture falls below a threshold"
 FULL_PENETRABILITY_PCT = 100.0  # no root-restricting layer (AquaCrop default)
 
@@ -167,6 +168,7 @@ def simulate(
         date_harvest=harvest,
         yield_t_ha=water_limited * factor,
         yield_water_limited_t_ha=water_limited,
+        biomass_t_ha=float(growth["biomass"].iloc[-1]) * G_M2_TO_T_HA * factor,
         n_yield_factor=factor,
         irrigation_mm=float(season["Seasonal irrigation (mm)"]),
         n_kg_ha=plan.n_total_kg_ha,
