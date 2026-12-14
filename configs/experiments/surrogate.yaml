@@ -1,14 +1,22 @@
 # Task 9: a fast XGBoost surrogate of AquaCrop.
-# Inputs: the 6 decisions AquaCrop sees (planting day, density, 4 irrigation thresholds)
-#         + weather summaries of the season window. Nitrogen is NOT learned: the analytic
-#         nitrogen factor (ADR 0001) is applied on top, exactly as in simulate().
+# Inputs: the 6 decisions AquaCrop sees (planting day, density, 4 irrigation thresholds),
+#         the year (CO2) and weather after planting (window totals + per-block values).
+#         Nitrogen is NOT learned: the analytic nitrogen factor (ADR 0001) is applied on
+#         top, exactly as in simulate().
+# Two parts ("hurdle" model): a classifier predicts crop failure (AquaCrop's crop dies
+# right after emergence when the topsoil dries out), regressors predict normal seasons.
 name: surrogate_xgb
 seed: 20261218
 base_config: configs/experiments/optimize.yaml
 weather_window_days: 120          # days after planting summarized into weather features
+n_blocks: 4                       # 120 days -> four 30-day blocks
 years: {first: 1995, last: 2024}
-quick: {n_samples: 300, n_jobs: 2}
-full: {n_samples: 20000, n_jobs: 4}
+failure_yield_t_ha: 1.0           # a season below this water-limited yield counts as a crop failure
+# Extra training samples where failures happen. The uniform run (20000 samples) had 18
+# failures, all with smt1 <= 18.8 %; 22 % leaves a margin. Test data stays uniform-only.
+failure_region: {smt1_max_pct: 22}
+quick: {n_samples: 300, n_failure_samples: 100, n_jobs: 2}
+full: {n_samples: 20000, n_failure_samples: 10000, n_jobs: 4}
 test_fraction: 0.2
 min_r2: 0.95
 xgboost:
@@ -17,4 +25,10 @@ xgboost:
   learning_rate: 0.05
   subsample: 0.8
   colsample_bytree: 0.9
+classifier:
+  n_estimators: 300
+  max_depth: 3
+  learning_rate: 0.1
+  scale_pos_weight: 20            # failures are rare: weigh each one as 20 normal seasons
+threshold: 0.5                    # predicted failure probability above which a season fails
 output_dir: experiments/results/surrogate

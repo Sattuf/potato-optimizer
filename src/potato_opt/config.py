@@ -329,7 +329,14 @@ class SurrogateRunSettings(StrictModel):
     """Size of surrogate data generation (quick or full)."""
 
     n_samples: int = Field(gt=0)
+    n_failure_samples: int = Field(ge=0)
     n_jobs: int = Field(ge=1)
+
+
+class FailureRegion(StrictModel):
+    """Where extra training samples are drawn to learn crop failures."""
+
+    smt1_max_pct: float = Field(gt=0, le=100)
 
 
 class SurrogateConfig(StrictModel):
@@ -339,12 +346,17 @@ class SurrogateConfig(StrictModel):
     seed: int
     base_config: Path
     weather_window_days: int = Field(gt=0)
+    n_blocks: int = Field(ge=1)
     years: YearSpan
+    failure_yield_t_ha: float = Field(gt=0)
+    failure_region: FailureRegion
     quick: SurrogateRunSettings
     full: SurrogateRunSettings
     test_fraction: float = Field(gt=0, lt=1)
     min_r2: float = Field(gt=0, le=1)
     xgboost: dict[str, float]
+    classifier: dict[str, float]
+    threshold: float = Field(gt=0, lt=1)
     output_dir: Path
 
 
