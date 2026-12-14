@@ -22,7 +22,6 @@ surrogate:
   site: configs/sites/al_ghab.yaml                 # the surrogate is only valid near the site it was trained on
   models_dir: experiments/results/surrogate/full/models
   max_distance_km: 10
-  window_days: 120
 limits:
   max_years: 10
   max_evals_aquacrop: 200

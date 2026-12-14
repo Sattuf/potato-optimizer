@@ -1,9 +1,17 @@
 """Generate surrogate training data: Latin-hypercube plans x random weather years -> AquaCrop.
 
+Two sample sets:
+
+* ``uniform``: Latin hypercube over the whole decision space. The test set is drawn only
+  from these, so test scores describe the space the optimizer searches.
+* ``failure_region``: extra samples with a low first-stage irrigation threshold, where
+  AquaCrop's crop can die right after emergence. Failures are rare (about 1 in 1000
+  uniform samples), so the classifier needs these to learn them. Training only.
+
 Usage::
 
-    python -m potato_opt.surrogate.dataset --quick   # 300 samples
-    python -m potato_opt.surrogate.dataset --full    # 20000 samples (GitHub Actions)
+    python -m potato_opt.surrogate.dataset --quick   # 300 + 100 samples
+    python -m potato_opt.surrogate.dataset --full    # 20000 + 10000 samples (GitHub Actions)
 
 Samples are written in chunks, so an interrupted run resumes where it stopped.
 """
@@ -23,15 +31,18 @@ from scipy.stats import qmc
 from potato_opt.config import OptimizeConfig, SurrogateConfig, load_cultivar, load_yaml_model
 from potato_opt.data.schemas import SurrogateSampleSchema
 from potato_opt.data.site import load_site_data
-from potato_opt.sim.aquacrop_sim import simulate
+from potato_opt.sim.aquacrop_sim import crop_temperature_limits, simulate
 from potato_opt.sim.models import Plan
-from potato_opt.surrogate.features import feature_row
+from potato_opt.surrogate.features import PLAN_FEATURES, SeasonFeatures
 
 MAX_CHUNK_SIZE = 500
 CHUNKS_PER_WORKER = 4  # several chunks per worker keeps all cores busy to the end
+SOURCES = ("uniform", "failure_region")
 
 
-def sample_inputs(cfg: SurrogateConfig, base: OptimizeConfig, n: int) -> pd.DataFrame:
+def sample_inputs(
+    cfg: SurrogateConfig, base: OptimizeConfig, n: int, *, source: str = "uniform"
+) -> pd.DataFrame:
     """Latin-hypercube sample of the six AquaCrop decisions, each paired with a random year.
 
     LHS splits every variable's range into ``n`` equal slices and uses each slice once,
@@ -40,23 +51,15 @@ def sample_inputs(cfg: SurrogateConfig, base: OptimizeConfig, n: int) -> pd.Data
     b = base.bounds
     lows = [b.planting_doy.low, b.plant_density_per_ha.low] + [b.smt_pct.low] * 4
     highs = [b.planting_doy.high, b.plant_density_per_ha.high] + [b.smt_pct.high] * 4
-    unit = qmc.LatinHypercube(d=len(lows), seed=cfg.seed).random(n)
-    x = qmc.scale(unit, lows, highs)
-    years = np.random.default_rng(cfg.seed).choice(cfg.years.years(), size=n)
-    frame = pd.DataFrame(
-        x,
-        columns=[
-            "planting_doy",
-            "plant_density_per_ha",
-            "smt1_pct",
-            "smt2_pct",
-            "smt3_pct",
-            "smt4_pct",
-        ],
-    )
+    seed = cfg.seed + SOURCES.index(source)
+    if source == "failure_region":
+        highs[2] = min(highs[2], cfg.failure_region.smt1_max_pct)
+    unit = qmc.LatinHypercube(d=len(lows), seed=seed).random(n)
+    frame = pd.DataFrame(qmc.scale(unit, lows, highs), columns=PLAN_FEATURES)
     frame["planting_doy"] = frame["planting_doy"].round()
     frame["plant_density_per_ha"] = frame["plant_density_per_ha"].round()
-    frame.insert(0, "year", years)
+    frame.insert(0, "year", np.random.default_rng(seed).choice(cfg.years.years(), size=n))
+    frame.insert(0, "source", source)
     return frame
 
 
@@ -66,6 +69,8 @@ def _simulate_chunk(args: tuple[Path, list[dict[Hashable, Any]]]) -> pd.DataFram
     base = load_yaml_model(cfg.base_config, OptimizeConfig)
     site, weather = load_site_data(base.site, base.processed_dir)
     cultivar = load_cultivar(base.cultivar)
+    tbase, tupp = crop_temperature_limits(cultivar)
+    features = SeasonFeatures(weather, cfg.weather_window_days, cfg.n_blocks, tbase, tupp)
     out = []
     for r in rows:
         plan = Plan(
@@ -77,7 +82,8 @@ def _simulate_chunk(args: tuple[Path, list[dict[Hashable, Any]]]) -> pd.DataFram
         res = simulate(plan, site, weather, cultivar, year=year)
         out.append(
             {
-                **feature_row(plan, weather, year, cfg.weather_window_days),
+                "source": r["source"],
+                **features.row(plan, year),
                 "year": year,
                 "yield_water_limited_t_ha": res.yield_water_limited_t_ha,
                 "irrigation_mm": res.irrigation_mm,
@@ -88,18 +94,22 @@ def _simulate_chunk(args: tuple[Path, list[dict[Hashable, Any]]]) -> pd.DataFram
 
 
 def generate(config_path: Path, *, quick: bool) -> Path:
-    """Generate (or resume) the sample set and save it as one validated Parquet file."""
+    """Generate (or resume) both sample sets and save one validated Parquet file."""
     cfg = load_yaml_model(config_path, SurrogateConfig)
     base = load_yaml_model(cfg.base_config, OptimizeConfig)
     settings = cfg.quick if quick else cfg.full
     out_dir = cfg.output_dir / ("quick" if quick else "full")
-    chunk_dir = out_dir / "chunks"
-    chunk_dir.mkdir(parents=True, exist_ok=True)
-    inputs = sample_inputs(cfg, base, settings.n_samples)
+    inputs = pd.concat(
+        [
+            sample_inputs(cfg, base, settings.n_samples, source="uniform"),
+            sample_inputs(cfg, base, settings.n_failure_samples, source="failure_region"),
+        ],
+        ignore_index=True,
+    )
     size = max(1, min(MAX_CHUNK_SIZE, len(inputs) // (settings.n_jobs * CHUNKS_PER_WORKER)))
-    chunks = [inputs.iloc[i : i + size] for i in range(0, len(inputs), size)]
-    chunk_dir = chunk_dir / f"size{size}"
+    chunk_dir = out_dir / "chunks" / f"n{len(inputs)}_size{size}"
     chunk_dir.mkdir(parents=True, exist_ok=True)
+    chunks = [inputs.iloc[i : i + size] for i in range(0, len(inputs), size)]
     todo = [
         (i, c) for i, c in enumerate(chunks) if not (chunk_dir / f"chunk_{i:04d}.parquet").exists()
     ]

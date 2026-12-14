@@ -4,16 +4,13 @@ import threading
 import time
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from potato_opt.api.service import JobManager, haversine_km, site_config_for
 from potato_opt.config import ApiConfig, load_yaml_model
 from potato_opt.data.soil import NoSoilDataError
-from potato_opt.surrogate.features import FEATURES, TARGETS
-from tests_helpers import api_config
+from tests_helpers import api_config, tiny_surrogate
 
 ROOT = Path(__file__).resolve().parents[1]
 AL_GHAB = {"lat": 35.60, "lon": 36.36}
@@ -60,25 +57,9 @@ def test_send_conditions_receive_plan(client_factory) -> None:
     assert "prices" not in res["placeholders"]  # the request gave its own price
 
 
-def _tiny_surrogate(models_dir: Path) -> None:
-    from xgboost import XGBRegressor
-
-    from potato_opt.surrogate.model import save_models
-
-    rng = np.random.default_rng(0)
-    x = pd.DataFrame({f: rng.uniform(0, 100, 60) for f in FEATURES}).to_numpy()
-    targets = {"yield_water_limited_t_ha": 45.0, "irrigation_mm": 400.0, "season_days": 110.0}
-    models = {}
-    for t in TARGETS:
-        m = XGBRegressor(n_estimators=3, max_depth=2)
-        m.fit(x, np.full(len(x), targets[t]) + rng.normal(0, 1, len(x)))
-        models[t] = m
-    save_models(models, models_dir)
-
-
 def test_surrogate_used_near_its_site(client_factory, tmp_path) -> None:
     cfg = api_config(tmp_path)
-    _tiny_surrogate(cfg.surrogate.models_dir)
+    tiny_surrogate(cfg.surrogate.models_dir)
     client = client_factory(cfg=cfg)
     site = client.get("/sites/35.6/36.36").json()
     assert site["surrogate_available"] is True
