@@ -180,7 +180,8 @@ def trace_frame(fn: BudgetedObjective, algorithm: str, run: int) -> pd.DataFrame
     df = pd.DataFrame(fn.trace)
     df["best_f"] = df["f"].cummin()
     feasible_profit = df["profit"].where(df["feasible"] > 0)
-    df["best_feasible_profit"] = feasible_profit.cummax()
+    # cummax keeps NaN on rows whose own value is NaN; carry the best value forward.
+    df["best_feasible_profit"] = feasible_profit.cummax().ffill()
     df.insert(0, "run", run)
     df.insert(0, "algorithm", algorithm)
     return df
