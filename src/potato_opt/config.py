@@ -277,6 +277,32 @@ class OptimizeConfig(StrictModel):
     output_dir: Path
 
 
+class CompareRunSettings(StrictModel):
+    """Size of a comparison experiment (quick or full)."""
+
+    budget: int = Field(gt=0)
+    years: YearSpan
+    runs: int = Field(gt=0)
+    n_jobs: int = Field(ge=1)
+
+
+class CompareConfig(StrictModel):
+    """Configuration of the algorithm comparison (task 7)."""
+
+    name: str
+    base_config: Path
+    base_seed: int
+    algorithms: list[Literal["GA", "DE", "PSO", "CMAES", "BO"]] = Field(min_length=2)
+    penalty_per_unit: float = Field(gt=0)
+    pop_size: int = Field(gt=1)
+    de: DEParams
+    cmaes: dict[str, float]
+    bo: dict[str, int]
+    quick: CompareRunSettings
+    full: CompareRunSettings
+    output_dir: Path
+
+
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:
     """Read a YAML file and validate it into ``model``.
 
