@@ -1,0 +1,71 @@
+{
+  "created_utc": "2026-12-14T02:06:37+00:00",
+  "potato_opt_version": "0.1.0",
+  "mode": "full",
+  "config": {
+    "name": "pareto_nsga2",
+    "seed": 20261217,
+    "base_config": "configs/experiments/optimize.yaml",
+    "keep_constraints": [
+      "cost",
+      "nitrogen"
+    ],
+    "quick": {
+      "years": {
+        "first": 2022,
+        "last": 2024
+      },
+      "pop_size": 40,
+      "n_evals": 1200,
+      "n_jobs": 2
+    },
+    "full": {
+      "years": {
+        "first": 2015,
+        "last": 2024
+      },
+      "pop_size": 60,
+      "n_evals": 3000,
+      "n_jobs": 4
+    },
+    "min_front_size": 20,
+    "output_dir": "experiments/results/pareto"
+  },
+  "settings": {
+    "years": {
+      "first": 2015,
+      "last": 2024
+    },
+    "pop_size": 60,
+    "n_evals": 3000,
+    "n_jobs": 4
+  },
+  "n_evals": 3000,
+  "front_size": 111,
+  "final_population_front_size": 56,
+  "archived_evaluations": 3000,
+  "success": true,
+  "profit_range": [
+    8591.639085693929,
+    12294.948452746834
+  ],
+  "water_range_mm": [
+    320.17728404046716,
+    418.1579119894711
+  ],
+  "knee": {
+    "mean_profit": 11875.462002642918,
+    "mean_water_mm": 380.41163307941895,
+    "planting_doy": 40,
+    "plant_density_per_ha": 55724.0,
+    "smt_pct": [
+      27.54167723083448,
+      33.56829766314104,
+      53.98954779019771,
+      10.271407936266396
+    ],
+    "n_doses": "[{\"amount_kg_ha\": 126.2, \"dap\": 31}, {\"amount_kg_ha\": 120.2, \"dap\": 34}]",
+    "n_total_kg_ha": 246.4
+  },
+  "elapsed_s": 1862.4
+}
