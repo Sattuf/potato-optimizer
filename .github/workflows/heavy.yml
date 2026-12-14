@@ -10,6 +10,7 @@ on:
         required: true
         type: choice
         options:
+          - calibration
           - fetch-data
           - smoke
       site:
@@ -47,4 +48,28 @@ jobs:
         with:
           name: processed-data
           path: data/processed/
+          retention-days: 90
+
+  calibration:
+    if: inputs.experiment == 'calibration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --python 3.11 --all-extras --locked
+      - run: nproc
+      - name: Weather and soil (30 years)
+        run: uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --full
+      - name: Twin experiment (50 fields)
+        run: uv run python -m potato_opt.calibrate.twin --full
+      - name: DE calibration (full)
+        run: uv run python -m potato_opt.calibrate.de --full
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: calibration-full
+          path: |
+            experiments/results/calibration/full/
+            data/simulations/
           retention-days: 90

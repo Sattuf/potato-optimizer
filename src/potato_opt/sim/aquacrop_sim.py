@@ -9,6 +9,8 @@ Flow of one call:
 
 from __future__ import annotations
 
+import copy
+import hashlib
 import warnings
 from datetime import date, timedelta
 
@@ -56,6 +58,23 @@ def build_soil(soil: pd.DataFrame) -> Soil:
             penetrability=FULL_PENETRABILITY_PCT,
         )
     return aq_soil
+
+
+_SOIL_CACHE: dict[str, Soil] = {}
+
+
+def cached_soil(soil: pd.DataFrame) -> Soil:
+    """Return a fresh copy of the AquaCrop soil for this profile, building it only once.
+
+    Building a soil runs AquaCrop's pedotransfer functions (~0.15 s); a deep copy of
+    the cached prototype is much cheaper and guarantees no run can alter another.
+    """
+    key = hashlib.sha256(
+        pd.util.hash_pandas_object(soil, index=True).to_numpy().tobytes()
+    ).hexdigest()
+    if key not in _SOIL_CACHE:
+        _SOIL_CACHE[key] = build_soil(soil)
+    return copy.deepcopy(_SOIL_CACHE[key])
 
 
 def to_aquacrop_weather(weather: pd.DataFrame, start: date, end: date) -> pd.DataFrame:
@@ -139,7 +158,7 @@ def simulate(
         sim_start_time=planting.strftime("%Y/%m/%d"),
         sim_end_time=end.strftime("%Y/%m/%d"),
         weather_df=to_aquacrop_weather(weather, planting, end),
-        soil=build_soil(site.soil),
+        soil=cached_soil(site.soil),
         crop=crop,
         initial_water_content=InitialWaterContent(value=["FC"]),
         irrigation_management=irrigation,

@@ -1,0 +1,26 @@
+# Calibration of the hidden twin parameters with Differential Evolution (task 5).
+name: calibration_de
+seed: 20261215
+twin_config: configs/experiments/twin.yaml
+start_cultivar: configs/cultivars/potato_local.yaml
+# Search bounds (placeholder: wide boxes around AquaCrop's PotatoLocalGDD defaults).
+params:
+  HIstart: {low: 420, high: 700}
+  Maturity: {low: 1450, high: 1950}
+  WP: {low: 14, high: 24}
+  HI0: {low: 0.60, high: 0.95}
+# Cost = sum_k weight_k * RMSE_k / mean(observed_k) over these observations.
+weights:
+  tuber_init_dap: 1.0
+  maturity_dap: 1.0
+  yield_t_ha: 1.0
+  biomass_t_ha: 1.0
+failure_cost: 1000.0       # cost when a candidate cannot be simulated
+success_rel_error: 0.10    # acceptance: |estimate - truth| / truth < 10 % for every parameter
+de:
+  strategy: best1bin
+  mutation: [0.5, 1.0]
+  recombination: 0.7
+  quick: {n_fields: 10, popsize: 5, maxiter: 4, tol: 0.001, workers: 2}
+  full: {n_fields: 50, popsize: 10, maxiter: 40, tol: 0.0001, workers: 4}
+output_dir: experiments/results/calibration

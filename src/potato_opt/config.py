@@ -172,6 +172,41 @@ class TwinConfig(StrictModel):
     output_dir: Path
 
 
+class DESettings(StrictModel):
+    """Run size for one Differential Evolution mode (quick or full)."""
+
+    n_fields: int = Field(gt=0)
+    popsize: int = Field(gt=0)
+    maxiter: int = Field(gt=0)
+    tol: float = Field(ge=0)
+    workers: int = Field(ge=1)
+
+
+class DEConfig(StrictModel):
+    """Differential Evolution hyper-parameters (scipy naming)."""
+
+    strategy: str
+    mutation: tuple[float, float]
+    recombination: float = Field(ge=0, le=1)
+    quick: DESettings
+    full: DESettings
+
+
+class CalibrationConfig(StrictModel):
+    """Configuration of the calibration experiment (``configs/experiments/calibration.yaml``)."""
+
+    name: str
+    seed: int
+    twin_config: Path
+    start_cultivar: Path
+    params: dict[str, Range] = Field(min_length=1)
+    weights: dict[str, float]
+    failure_cost: float = Field(gt=0)
+    success_rel_error: float = Field(gt=0)
+    de: DEConfig
+    output_dir: Path
+
+
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:
     """Read a YAML file and validate it into ``model``.
 

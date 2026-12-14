@@ -17,6 +17,7 @@ dependencies = [
     "pyarrow==26.0.1",
     "pydantic==2.14.4",
     "pyyaml==6.0.4",
+    "scipy==1.17.1",
 ]
 
 [project.optional-dependencies]
@@ -68,5 +69,5 @@ mypy_path = "src"
 packages = ["potato_opt"]
 
 [[tool.mypy.overrides]]
-module = ["aquacrop", "aquacrop.*"]
+module = ["aquacrop", "aquacrop.*", "scipy", "scipy.*"]
 ignore_missing_imports = true
