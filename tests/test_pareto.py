@@ -10,6 +10,7 @@ from potato_opt.config import OptimizeConfig, ParetoConfig, load_yaml_model
 from potato_opt.optimize.evaluate import Evaluation
 from potato_opt.optimize.pareto import (
     ProfitWaterProblem,
+    feasible_front,
     front_table,
     knee_point,
     plot_front,
@@ -35,8 +36,11 @@ def test_nsga2_finds_wide_front(tmp_path) -> None:
     problem = ProfitWaterProblem(
         WaterProfit(), base.bounds, base.constraints, list(cfg.keep_constraints)
     )
-    res = run_nsga2(problem, pop_size=40, n_evals=1200, seed=1)
-    table = front_table(problem, res.X, res.F)
+    res, archive = run_nsga2(problem, pop_size=40, n_evals=1200, seed=1)
+    x_all, f_all, g_all = archive.arrays()
+    assert len(x_all) == res.algorithm.evaluator.n_eval  # every evaluation archived
+    table = feasible_front(problem, x_all, f_all, g_all)
+    assert len(table) >= len(front_table(problem, res.X, res.F))
     assert len(table) >= cfg.min_front_size
     # Along the front, more water must buy more profit (otherwise a point is dominated).
     assert table["mean_water_mm"].is_monotonic_increasing

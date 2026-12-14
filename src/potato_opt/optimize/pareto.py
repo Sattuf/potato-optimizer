@@ -26,6 +26,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from pymoo.algorithms.moo.nsga2 import NSGA2
+from pymoo.core.callback import Callback
 from pymoo.core.problem import ElementwiseProblem
 from pymoo.operators.sampling.lhs import LHS
 from pymoo.optimize import minimize
@@ -92,10 +93,53 @@ class ProfitWaterProblem(ElementwiseProblem):  # type: ignore[misc]
         out["G"] = constraint_values(ev, self.limits)[self.keep_idx]
 
 
-def run_nsga2(problem: ProfitWaterProblem, pop_size: int, n_evals: int, seed: int) -> Any:
-    """Run NSGA-II with Latin-hypercube initial sampling."""
+class Archive(Callback):  # type: ignore[misc]
+    """External archive: keeps every plan NSGA-II evaluated, not only the final population.
+
+    The final population holds at most ``pop_size`` plans. Non-dominated plans that were
+    pushed out along the way are still valid trade-offs, so the front is taken from all
+    evaluations. Seasonal water comes in irrigation-event steps, so many plans tie on
+    water; the archive keeps the best one of each step.
+    """
+
+    def __init__(self) -> None:
+        """Start empty."""
+        super().__init__()
+        self.X: list[np.ndarray] = []
+        self.F: list[np.ndarray] = []
+        self.G: list[np.ndarray] = []
+
+    def notify(self, algorithm: Any) -> None:
+        """Store the plans evaluated in this generation."""
+        batch = algorithm.pop if algorithm.n_gen == 1 or algorithm.off is None else algorithm.off
+        self.X.append(batch.get("X"))
+        self.F.append(batch.get("F"))
+        g = batch.get("G")
+        self.G.append(g if g is not None and g.size else np.zeros((len(batch), 0)))
+
+    def arrays(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """All archived ``(X, F, G)`` stacked."""
+        return np.vstack(self.X), np.vstack(self.F), np.vstack(self.G)
+
+
+def run_nsga2(
+    problem: ProfitWaterProblem, pop_size: int, n_evals: int, seed: int
+) -> tuple[Any, Archive]:
+    """Run NSGA-II with Latin-hypercube initial sampling; return the result and the archive."""
     algorithm = NSGA2(pop_size=pop_size, sampling=LHS(), eliminate_duplicates=True)
-    return minimize(problem, algorithm, ("n_eval", n_evals), seed=seed, verbose=False)
+    archive = Archive()
+    res = minimize(
+        problem, algorithm, ("n_eval", n_evals), seed=seed, callback=archive, verbose=False
+    )
+    return res, archive
+
+
+def feasible_front(
+    problem: ProfitWaterProblem, X: np.ndarray, F: np.ndarray, G: np.ndarray
+) -> pd.DataFrame:
+    """Front table built from feasible archived plans only."""
+    ok = np.all(G <= 0, axis=1) & np.all(F < FAILED_OBJECTIVE, axis=1)
+    return front_table(problem, X[ok], F[ok])
 
 
 def front_table(problem: ProfitWaterProblem, X: np.ndarray, F: np.ndarray) -> pd.DataFrame:
@@ -172,6 +216,11 @@ def plot_front(table: pd.DataFrame, path: Path, currency: str) -> None:
     plt.close(fig)
 
 
+def _g(pop: Any) -> np.ndarray:
+    g = pop.get("G")
+    return g if g is not None and g.size else np.zeros((len(pop), 0))
+
+
 def run(config_path: str | Path, *, quick: bool) -> dict[str, Any]:
     """Run NSGA-II, save the front (table, figure) and a report with its settings."""
     cfg = load_yaml_model(config_path, ParetoConfig)
@@ -195,18 +244,15 @@ def run(config_path: str | Path, *, quick: bool) -> dict[str, Any]:
             evaluator, base.bounds, base.constraints, list(cfg.keep_constraints), **extra
         )
         start = time.perf_counter()
-        res = run_nsga2(problem, settings.pop_size, settings.n_evals, cfg.seed)
+        res, archive = run_nsga2(problem, settings.pop_size, settings.n_evals, cfg.seed)
         elapsed = time.perf_counter() - start
     finally:
         if pool:
             pool.close()
             pool.join()
-    feasible = (
-        np.all(np.atleast_2d(res.G) <= 0, axis=1)
-        if res.G is not None
-        else np.ones(len(res.F), bool)
-    )
-    table = front_table(problem, np.atleast_2d(res.X)[feasible], np.atleast_2d(res.F)[feasible])
+    X_all, F_all, G_all = archive.arrays()
+    table = feasible_front(problem, X_all, F_all, G_all)
+    final_pop_front = len(feasible_front(problem, res.pop.get("X"), res.pop.get("F"), _g(res.pop)))
     table.to_csv(out_dir / "pareto_front.csv", index=False)
     plot_front(table, out_dir / "pareto_front.png", prices.currency)
     k = knee_point(table)
@@ -218,6 +264,8 @@ def run(config_path: str | Path, *, quick: bool) -> dict[str, Any]:
         "settings": settings.model_dump(),
         "n_evals": int(res.algorithm.evaluator.n_eval),
         "front_size": len(table),
+        "final_population_front_size": final_pop_front,
+        "archived_evaluations": len(X_all),
         "success": len(table) >= cfg.min_front_size,
         "profit_range": [float(table["mean_profit"].min()), float(table["mean_profit"].max())],
         "water_range_mm": [
