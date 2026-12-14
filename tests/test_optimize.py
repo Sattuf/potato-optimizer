@@ -170,3 +170,12 @@ def test_random_search_reproducible(cfg) -> None:
     a = random_search(problem, 20, seed=5)[0]
     b = random_search(problem, 20, seed=5)[0]
     np.testing.assert_array_equal(a, b)
+
+
+def test_first_stage_threshold_has_its_own_lower_bound(cfg) -> None:
+    xl, xu = variable_bounds(cfg.bounds)
+    smt_low = xl[2:6]
+    assert smt_low[0] == cfg.bounds.smt1_pct.low == 20  # establishment: no dry-out kill zone
+    assert (smt_low[1:] == cfg.bounds.smt_pct.low).all()
+    plans = [decode(x, cfg.bounds) for x in np.random.default_rng(0).uniform(xl, xu, (50, len(xl)))]
+    assert min(p.smt_pct[0] for p in plans) >= 20

@@ -194,3 +194,13 @@ def simulate(
         n_effective_kg_ha=n_eff,
         daily=growth.reset_index(drop=True) if keep_daily else None,
     )
+
+
+def crop_temperature_limits(cultivar: CultivarConfig) -> tuple[float, float]:
+    """Base and upper temperature (deg C) of the cultivar's AquaCrop crop file.
+
+    Used for growing degree-days outside AquaCrop (surrogate features), so both use the
+    same numbers.
+    """
+    crop = Crop(cultivar.aquacrop_base, planting_date="01/01", **cultivar.params)
+    return float(crop.Tbase), float(crop.Tupp)

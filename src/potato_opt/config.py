@@ -226,10 +226,15 @@ class PlanBounds(StrictModel):
     placeholder: bool
     planting_doy: Range
     plant_density_per_ha: Range
-    smt_pct: Range
+    smt1_pct: Range  # first stage (establishment): seedlings die if the soil dries too far
+    smt_pct: Range  # stages 2-4
     n_splits: int = Field(ge=0)
     n_dose_kg_ha: Range
     n_dose_dap: Range
+
+    def smt_ranges(self) -> list[Range]:
+        """Irrigation-threshold range of each of the four growth stages, in order."""
+        return [self.smt1_pct, self.smt_pct, self.smt_pct, self.smt_pct]
 
 
 class FarmConstraints(StrictModel):
@@ -322,6 +327,41 @@ class ParetoConfig(StrictModel):
     quick: ParetoRunSettings
     full: ParetoRunSettings
     min_front_size: int = Field(gt=0)
+    output_dir: Path
+
+
+class SurrogateRunSettings(StrictModel):
+    """Size of surrogate data generation (quick or full)."""
+
+    n_samples: int = Field(gt=0)
+    n_failure_samples: int = Field(ge=0)
+    n_jobs: int = Field(ge=1)
+
+
+class FailureRegion(StrictModel):
+    """Where extra training samples are drawn to learn crop failures."""
+
+    smt1_max_pct: float = Field(gt=0, le=100)
+
+
+class SurrogateConfig(StrictModel):
+    """Configuration of the surrogate model experiment (task 9)."""
+
+    name: str
+    seed: int
+    base_config: Path
+    weather_window_days: int = Field(gt=0)
+    n_blocks: int = Field(ge=1)
+    years: YearSpan
+    failure_yield_t_ha: float = Field(gt=0)
+    failure_region: FailureRegion
+    quick: SurrogateRunSettings
+    full: SurrogateRunSettings
+    test_fraction: float = Field(gt=0, lt=1)
+    min_r2: float = Field(gt=0, le=1)
+    xgboost: dict[str, float]
+    classifier: dict[str, float]
+    threshold: float = Field(gt=0, lt=1)
     output_dir: Path
 
 

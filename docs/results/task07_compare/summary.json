@@ -2,68 +2,68 @@
   "n_runs": 30,
   "table": {
     "PSO": {
-      "mean": 12294.97,
-      "sd": 34.19,
-      "median": 12303.76,
-      "best": 12320.31,
-      "worst": 12120.07,
-      "mean_rank": 1.6,
-      "best_feasible_profit_mean": 12294.97,
+      "mean": 12292.92,
+      "sd": 32.07,
+      "median": 12298.49,
+      "best": 12309.0,
+      "worst": 12126.89,
+      "mean_rank": 1.7,
+      "best_feasible_profit_mean": 12292.9,
       "runs_with_feasible": 1.0
     },
     "GA": {
-      "mean": 12290.43,
-      "sd": 15.84,
-      "median": 12293.19,
-      "best": 12307.76,
-      "worst": 12227.14,
-      "mean_rank": 2.13,
-      "best_feasible_profit_mean": 12290.43,
+      "mean": 12292.07,
+      "sd": 12.41,
+      "median": 12293.29,
+      "best": 12311.86,
+      "worst": 12252.82,
+      "mean_rank": 2.1,
+      "best_feasible_profit_mean": 12291.99,
       "runs_with_feasible": 1.0
     },
     "CMAES": {
-      "mean": 12284.54,
-      "sd": 13.23,
-      "median": 12286.73,
-      "best": 12306.43,
-      "worst": 12251.57,
-      "mean_rank": 2.57,
-      "best_feasible_profit_mean": 12284.53,
-      "runs_with_feasible": 1.0
-    },
-    "DE": {
-      "mean": 12244.37,
-      "sd": 39.21,
-      "median": 12252.11,
-      "best": 12290.36,
-      "worst": 12106.65,
-      "mean_rank": 4.23,
-      "best_feasible_profit_mean": 12241.71,
+      "mean": 12281.4,
+      "sd": 15.9,
+      "median": 12282.56,
+      "best": 12306.21,
+      "worst": 12246.01,
+      "mean_rank": 2.9,
+      "best_feasible_profit_mean": 12280.85,
       "runs_with_feasible": 1.0
     },
     "BO": {
-      "mean": 12207.9,
-      "sd": 107.44,
-      "median": 12255.67,
-      "best": 12289.16,
-      "worst": 11761.31,
-      "mean_rank": 4.47,
-      "best_feasible_profit_mean": 12207.9,
+      "mean": 12227.61,
+      "sd": 74.52,
+      "median": 12256.95,
+      "best": 12298.14,
+      "worst": 12043.21,
+      "mean_rank": 4.0,
+      "best_feasible_profit_mean": 12227.61,
+      "runs_with_feasible": 1.0
+    },
+    "DE": {
+      "mean": 12244.99,
+      "sd": 28.33,
+      "median": 12247.82,
+      "best": 12293.62,
+      "worst": 12193.46,
+      "mean_rank": 4.3,
+      "best_feasible_profit_mean": 12244.3,
       "runs_with_feasible": 1.0
     }
   },
   "friedman": {
-    "statistic": 78.85333333333335,
-    "p_value": 3.0470821313478444e-16,
+    "statistic": 62.40000000000009,
+    "p_value": 9.07544723901731e-13,
     "significant": true
   },
   "posthoc": {
     "best_algorithm": "PSO",
     "wilcoxon_holm_p": {
-      "BO": 5.677342414855957e-06,
-      "DE": 7.0463865995407104e-06,
-      "CMAES": 0.0024642087519168854,
-      "GA": 0.024786051362752914
+      "BO": 6.735324859619141e-06,
+      "DE": 1.3265758752822876e-05,
+      "CMAES": 0.0001980513334274292,
+      "GA": 0.06989291124045849
     }
   }
 }
