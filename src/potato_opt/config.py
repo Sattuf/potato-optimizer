@@ -303,6 +303,28 @@ class CompareConfig(StrictModel):
     output_dir: Path
 
 
+class ParetoRunSettings(StrictModel):
+    """Size of an NSGA-II run (quick or full)."""
+
+    years: YearSpan
+    pop_size: int = Field(gt=1)
+    n_evals: int = Field(gt=0)
+    n_jobs: int = Field(ge=1)
+
+
+class ParetoConfig(StrictModel):
+    """Configuration of the profit-vs-water experiment (task 8)."""
+
+    name: str
+    seed: int
+    base_config: Path
+    keep_constraints: list[Literal["cost", "nitrogen"]]
+    quick: ParetoRunSettings
+    full: ParetoRunSettings
+    min_front_size: int = Field(gt=0)
+    output_dir: Path
+
+
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:
     """Read a YAML file and validate it into ``model``.
 

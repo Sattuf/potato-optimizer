@@ -1,0 +1,10 @@
+# Task 8: trade-off between profit (maximize) and irrigation water (minimize) with NSGA-II.
+name: pareto_nsga2
+seed: 20261217
+base_config: configs/experiments/optimize.yaml   # bounds, prices, cultivar, site
+# Constraints kept in the bi-objective problem (water becomes an objective, not a limit).
+keep_constraints: [cost, nitrogen]
+quick: {years: {first: 2022, last: 2024}, pop_size: 40, n_evals: 400, n_jobs: 2}
+full: {years: {first: 2015, last: 2024}, pop_size: 60, n_evals: 3000, n_jobs: 4}
+min_front_size: 20
+output_dir: experiments/results/pareto
