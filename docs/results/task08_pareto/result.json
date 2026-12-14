@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-14T02:06:37+00:00",
+  "created_utc": "2026-12-14T10:56:16+00:00",
   "potato_opt_version": "0.1.0",
   "mode": "full",
   "config": {
@@ -41,31 +41,31 @@
     "n_jobs": 4
   },
   "n_evals": 3000,
-  "front_size": 111,
+  "front_size": 66,
   "final_population_front_size": 56,
   "archived_evaluations": 3000,
   "success": true,
   "profit_range": [
-    8591.639085693929,
-    12294.948452746834
+    9615.793736003596,
+    12328.496939100649
   ],
   "water_range_mm": [
-    320.17728404046716,
-    418.1579119894711
+    352.5,
+    430.7530458145644
   ],
   "knee": {
-    "mean_profit": 11875.462002642918,
-    "mean_water_mm": 380.41163307941895,
+    "mean_profit": 11898.192387233386,
+    "mean_water_mm": 384.3997089479366,
     "planting_doy": 40,
-    "plant_density_per_ha": 55724.0,
+    "plant_density_per_ha": 55960.0,
     "smt_pct": [
-      27.54167723083448,
-      33.56829766314104,
-      53.98954779019771,
-      10.271407936266396
+      27.31764271665503,
+      32.943596575236526,
+      74.19920251173639,
+      11.307362568407932
     ],
-    "n_doses": "[{\"amount_kg_ha\": 126.2, \"dap\": 31}, {\"amount_kg_ha\": 120.2, \"dap\": 34}]",
-    "n_total_kg_ha": 246.4
+    "n_doses": "[{\"amount_kg_ha\": 105.9, \"dap\": 32}, {\"amount_kg_ha\": 142.8, \"dap\": 45}]",
+    "n_total_kg_ha": 248.70000000000002
   },
-  "elapsed_s": 1862.4
+  "elapsed_s": 1289.4
 }
