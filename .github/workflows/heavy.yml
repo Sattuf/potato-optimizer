@@ -1,0 +1,27 @@
+name: Heavy experiments
+
+# Manually triggered. Each heavy script accepts --quick (local) and --full (cloud).
+# Jobs are added here task by task (calibration, algorithm benchmark, surrogate).
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: "Experiment to run"
+        required: true
+        type: choice
+        options:
+          - smoke
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: inputs.experiment == 'smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --python 3.11 --all-extras --locked
+      - run: uv run pytest
