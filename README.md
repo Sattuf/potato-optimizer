@@ -35,6 +35,19 @@ uv run uvicorn potato_opt.api.main:create_app --factory --port 8000
 uv run --extra ui streamlit run app/streamlit_app.py
 ```
 
+### Goals
+
+In the UI each goal opens its own dialog; the API takes the same goal as `objective`.
+
+| Goal | `objective` | What is optimized | Extra inputs |
+|---|---|---|---|
+| Highest profit | `mean_profit` / `p10_profit` | average or bad-year (P10) profit | potato price |
+| Lowest cost | `min_cost` | cost per ha, with the season counted a success only above yield floors | `targets` (average and bad-year yield) |
+| Highest yield | `max_yield` | average yield; then the cheapest plan within 1 % of the best yield | - |
+
+All goals respect the water quota, nitrogen cap and budget, and use PSO, the best of five
+algorithms in the task-7 comparison.
+
 ## Reproduce the experiments
 
 Every script takes `--quick` (small, for a laptop) or `--full` (GitHub Actions).

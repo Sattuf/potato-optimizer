@@ -21,6 +21,7 @@ def build_request(
     max_cost_per_ha: float | None,
     max_n_kg_ha: float | None,
     potato_price_per_t: float | None,
+    targets: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """``POST /optimize`` body from the form values (empty fields left to the server)."""
     limits = {
@@ -29,7 +30,7 @@ def build_request(
         "max_n_kg_ha": max_n_kg_ha,
     }
     prices = {"potato_price_per_t": potato_price_per_t}
-    return {
+    body: dict[str, Any] = {
         "lat": lat,
         "lon": lon,
         "objective": objective,
@@ -37,6 +38,22 @@ def build_request(
         "limits": {k: v for k, v in limits.items() if v is not None},
         "prices": {k: v for k, v in prices.items() if v is not None},
     }
+    if targets:
+        body["targets"] = targets
+    return body
+
+
+GOAL_LABELS = {
+    "mean_profit": "Highest average profit",
+    "p10_profit": "Safest profit in bad years",
+    "min_cost": "Lowest cost of a successful season",
+    "max_yield": "Highest yield",
+}
+
+
+def goal_label(result: dict[str, Any]) -> str:
+    """Plain-words name of the goal a result was optimized for."""
+    return GOAL_LABELS.get(result.get("objective", "mean_profit"), "Highest average profit")
 
 
 def calendar(plan: dict[str, Any]) -> pd.DataFrame:
@@ -77,15 +94,24 @@ def irrigation_rule(plan: dict[str, Any]) -> pd.DataFrame:
 
 
 def headline(result: dict[str, Any]) -> dict[str, str]:
-    """Key numbers for metric tiles."""
+    """Key numbers for metric tiles, the goal's own number first."""
     ev, cur = result["evaluation"], result["currency"]
-    return {
-        "Expected profit": f"{ev['mean_profit']:,.0f} {cur}/ha",
-        "Bad-year profit (P10)": f"{ev['p10_profit']:,.0f} {cur}/ha",
-        "Yield": f"{ev['mean_yield_t_ha']:.1f} t/ha",
-        "Irrigation": f"{ev['mean_irrigation_mm']:.0f} mm",
-        "Cost": f"{ev['mean_cost_per_ha']:,.0f} {cur}/ha",
+    money = f"{cur}/ha"
+    tiles = {
+        f"Expected profit ({money})": f"{ev['mean_profit']:,.0f}",
+        f"Bad-year profit, P10 ({money})": f"{ev['p10_profit']:,.0f}",
+        "Yield (t/ha)": f"{ev['mean_yield_t_ha']:.1f}",
+        "Irrigation (mm)": f"{ev['mean_irrigation_mm']:.0f}",
+        f"Cost ({money})": f"{ev['mean_cost_per_ha']:,.0f}",
     }
+    goal = result.get("objective", "mean_profit")
+    if goal in {"min_cost", "max_yield"} and "p10_yield_t_ha" in ev:
+        tiles.pop(f"Bad-year profit, P10 ({money})")
+        tiles["Bad-year yield, P10 (t/ha)"] = f"{ev['p10_yield_t_ha']:.1f}"
+    first = {"min_cost": f"Cost ({money})", "max_yield": "Yield (t/ha)"}.get(goal)
+    if first:
+        tiles = {first: tiles.pop(first), **tiles}
+    return tiles
 
 
 def compare(base: dict[str, Any], what_if: dict[str, Any]) -> pd.DataFrame:

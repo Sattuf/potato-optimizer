@@ -36,6 +36,12 @@ class Evaluation:
     n_kg_ha: float
     profits: tuple[float, ...]
     mean_et: float = math.nan  # seasonal evapotranspiration, mm (NaN for the surrogate)
+    yields: tuple[float, ...] = ()  # yield of each season, t/ha
+
+    @property
+    def p10_yield(self) -> float:
+        """Bad-year yield: 10th percentile over the seasons (NaN if unknown)."""
+        return float(np.percentile(self.yields, P10)) if self.yields else math.nan
 
 
 class Evaluator(Protocol):
@@ -73,6 +79,7 @@ def summarize(plan: Plan, results: list[SimResult], prices: PricesConfig) -> Eva
         n_kg_ha=plan.n_total_kg_ha,
         profits=tuple(float(p) for p in profits),
         mean_et=float(np.mean([r.et_mm for r in results])),
+        yields=tuple(float(r.yield_t_ha) for r in results),
     )
 
 

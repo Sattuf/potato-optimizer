@@ -16,7 +16,14 @@ import streamlit as st
 
 from potato_opt.config import UiConfig, load_yaml_model
 from potato_opt.ui.client import ApiClient, ApiError
-from potato_opt.ui.present import build_request, calendar, compare, headline, irrigation_rule
+from potato_opt.ui.present import (
+    build_request,
+    calendar,
+    compare,
+    goal_label,
+    headline,
+    irrigation_rule,
+)
 
 CONFIG = Path(os.environ.get("POTATO_UI_CONFIG", "configs/ui.yaml"))
 CUSTOM = "Custom coordinates"
@@ -83,33 +90,126 @@ if site and (site["lat"], site["lon"]) == (round(lat, 2), round(lon, 2)):
             "No fast model for this area yet: planning uses the full crop model and takes longer."
         )
 
-# ---- 2. Conditions --------------------------------------------------------------------
-st.header("2. Your conditions")
-with st.form("conditions"):
-    goal = st.radio(
-        "Goal",
-        ["Highest average profit", "Safest profit in bad years"],
-        horizontal=True,
-    )
-    years = st.slider("Plan over the last N seasons", min_value=1, max_value=10, value=5)
-    c1, c2, c3, c4 = st.columns(4)
-    water = c1.number_input(
-        "Water quota (mm/season, 0 = default)", min_value=0.0, max_value=2000.0, value=0.0
-    )
-    budget = c2.number_input(
-        "Budget (per ha, 0 = default)", min_value=0.0, max_value=100000.0, value=0.0
-    )
-    n_cap = c3.number_input(
-        "Nitrogen cap (kg N/ha, 0 = default)", min_value=0.0, max_value=500.0, value=0.0
-    )
-    price = c4.number_input(
-        "Potato price (per tonne, 0 = default)", min_value=0.0, max_value=10000.0, value=0.0
-    )
-    submitted = st.form_submit_button("Get my plan", type="primary")
+# ---- 2. Goal (each goal is set up in its own dialog) ----------------------------------
+st.header("2. Your goal")
+GOALS = {
+    "profit": ("Highest profit", "Most money per hectare, on average or in bad years."),
+    "min_cost": ("Lowest cost", "Cheapest plan that still gives a successful harvest."),
+    "max_yield": ("Highest yield", "Most tonnes per hectare within your water and budget."),
+}
 
 
 def _opt(v: float) -> float | None:
     return v if v > 0 else None
+
+
+def _limit_inputs(goal: str, *, budget: bool) -> dict[str, float | None]:
+    """The farmer's limits (0 = server default), shared by every goal."""
+    c1, c2, c3 = st.columns(3)
+    water = c1.number_input(
+        "Water quota (mm/season, 0 = default)",
+        min_value=0.0,
+        max_value=2000.0,
+        value=0.0,
+        key=f"{goal}_water",
+    )
+    n_cap = c2.number_input(
+        "Nitrogen cap (kg N/ha, 0 = default)",
+        min_value=0.0,
+        max_value=500.0,
+        value=0.0,
+        key=f"{goal}_n",
+    )
+    cost = 0.0
+    if budget:
+        cost = c3.number_input(
+            "Budget (per ha, 0 = default)",
+            min_value=0.0,
+            max_value=100000.0,
+            value=0.0,
+            key=f"{goal}_budget",
+        )
+    return {
+        "max_irrigation_mm": _opt(water),
+        "max_n_kg_ha": _opt(n_cap),
+        "max_cost_per_ha": _opt(cost),
+    }
+
+
+@st.dialog("Set up your goal", width="large")
+def goal_dialog(goal: str) -> None:
+    """One dialog per goal: only the questions that goal needs."""
+    title, blurb = GOALS[goal]
+    st.subheader(title)
+    st.caption(blurb)
+    years = st.slider(
+        "Plan over the last N seasons", min_value=1, max_value=10, value=5, key=f"{goal}_years"
+    )
+    targets = None
+    price = None
+    if goal == "profit":
+        kind = st.radio(
+            "Which profit?",
+            ["Highest average profit", "Safest profit in bad years"],
+            horizontal=True,
+            key="profit_kind",
+        )
+        objective = "mean_profit" if kind.startswith("Highest") else "p10_profit"
+        price = _opt(
+            st.number_input(
+                "Potato price (per tonne, 0 = default)",
+                min_value=0.0,
+                max_value=10000.0,
+                value=0.0,
+                key="profit_price",
+            )
+        )
+        limits = _limit_inputs(goal, budget=True)
+    elif goal == "min_cost":
+        objective = "min_cost"
+        st.write("A season counts as **successful** only if it reaches these yields:")
+        c1, c2 = st.columns(2)
+        targets = {
+            "min_mean_yield_t_ha": c1.number_input(
+                "Average yield at least (t/ha)",
+                min_value=0.0,
+                max_value=150.0,
+                value=35.0,
+                key="min_cost_mean_yield",
+            ),
+            "min_p10_yield_t_ha": c2.number_input(
+                "Bad-year yield at least (t/ha)",
+                min_value=0.0,
+                max_value=150.0,
+                value=25.0,
+                key="min_cost_p10_yield",
+            ),
+        }
+        limits = _limit_inputs(goal, budget=False)
+    else:
+        objective = "max_yield"
+        st.caption("Among plans within 1 % of the best yield, the cheapest is chosen.")
+        limits = _limit_inputs(goal, budget=True)
+    if st.button("Get my plan", type="primary", key=f"{goal}_submit"):
+        state["pending"] = build_request(
+            lat,
+            lon,
+            objective=objective,
+            years=years,
+            potato_price_per_t=price,
+            targets=targets,
+            **limits,
+        )
+        st.rerun()
+
+
+cards = st.columns(len(GOALS))
+for card, (goal, (title, blurb)) in zip(cards, GOALS.items(), strict=True):
+    with card.container(border=True):
+        st.markdown(f"**{title}**")
+        st.caption(blurb)
+        if st.button("Set up", key=f"open_{goal}", use_container_width=True):
+            goal_dialog(goal)
 
 
 def run(request: dict) -> dict | None:
@@ -127,28 +227,24 @@ def run(request: dict) -> dict | None:
     return result
 
 
-if submitted:
-    req = build_request(
-        lat,
-        lon,
-        objective="mean_profit" if goal.startswith("Highest") else "p10_profit",
-        years=years,
-        max_irrigation_mm=_opt(water),
-        max_cost_per_ha=_opt(budget),
-        max_n_kg_ha=_opt(n_cap),
-        potato_price_per_t=_opt(price),
-    )
-    result = run(req)
+pending = state.pop("pending", None)
+if pending:
+    result = run(pending)
     if result:
-        state["request"], state["result"] = req, result
+        state["request"], state["result"] = pending, result
         state.pop("what_if", None)
 
 # ---- 3. Plan --------------------------------------------------------------------------
 result = state.get("result")
 if result:
     st.header("3. Recommended plan")
+    st.caption(f"Goal: **{goal_label(result)}** · searched with {result['algorithm']}")
     if not result["feasible"]:
-        st.warning("No plan met every limit; this is the closest one. Consider relaxing a limit.")
+        missed = ", ".join(result.get("unmet", [])) or "a limit"
+        st.warning(
+            f"This plan misses: {missed}. It is the closest one found; "
+            "consider relaxing that limit or target."
+        )
     if result["placeholders"]:
         st.warning(
             "Provisional inputs (replace with local data): " + ", ".join(result["placeholders"])

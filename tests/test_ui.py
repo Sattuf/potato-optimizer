@@ -68,7 +68,7 @@ def test_calendar_is_dated_and_ordered() -> None:
 
 
 def test_headline_and_compare() -> None:
-    assert headline(RESULT)["Expected profit"] == "12,000 USD/ha"
+    assert headline(RESULT)["Expected profit (USD/ha)"] == "12,000"
     other = {**RESULT, "evaluation": {**RESULT["evaluation"], "mean_profit": 11000.0}}
     table = compare(RESULT, other)
     assert table.loc[0, "change"] == -1000.0
@@ -126,10 +126,11 @@ def live_api(site_and_weather, tmp_path):
     thread.join(10)
 
 
-def test_streamlit_page_gives_plan_within_a_minute(live_api, monkeypatch) -> None:
-    """Acceptance: pick a location, submit the form, see a plan in under 60 s."""
+def _page(live_api, monkeypatch):
+    import streamlit as st
     from streamlit.testing.v1 import AppTest
 
+    st.cache_resource.clear()  # the API client is cached per process; each test has a new server
     monkeypatch.setenv("POTATO_API_URL", live_api)
     monkeypatch.setenv("POTATO_UI_CONFIG", str(ROOT / "configs/ui.yaml"))
     monkeypatch.chdir(ROOT)
@@ -137,13 +138,61 @@ def test_streamlit_page_gives_plan_within_a_minute(live_api, monkeypatch) -> Non
     at.run()
     assert not at.exception
     at.selectbox[0].select_index(0).run()  # Al-Ghab preset
-    at.slider[0].set_value(2)
+    return at
+
+
+def _submit_goal(at, goal: str, **inputs: float) -> float:
+    """Open the goal's dialog, fill it, press its button; return seconds to the plan."""
+    at.button(key=f"open_{goal}").click().run()
+    assert not at.exception, at.exception
+    at.slider(key=f"{goal}_years").set_value(2)
+    for key, value in inputs.items():
+        at.number_input(key=key).set_value(value)
     start = time.monotonic()
-    at.button(key="FormSubmitter:conditions-Get my plan").click().run()
+    at.button(key=f"{goal}_submit").click().run()
+    at.run()  # the dialog closes with st.rerun(); the plan is computed on the next run
     elapsed = time.monotonic() - start
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
+    return elapsed
+
+
+def test_streamlit_page_gives_plan_within_a_minute(live_api, monkeypatch) -> None:
+    """Acceptance: pick a location, set up a goal in its dialog, see a plan in under 60 s."""
+    at = _page(live_api, monkeypatch)
+    elapsed = _submit_goal(at, "profit")
     labels = [m.label for m in at.metric]
-    assert "Expected profit" in labels
+    assert "Expected profit (USD/ha)" in labels
     assert any("Field calendar" in s.value for s in at.subheader)
     assert elapsed < UI_DEADLINE_S
+
+
+def test_lowest_cost_dialog(live_api, monkeypatch) -> None:
+    at = _page(live_api, monkeypatch)
+    _submit_goal(at, "min_cost", min_cost_mean_yield=30.0, min_cost_p10_yield=20.0)
+    labels = [m.label for m in at.metric]
+    assert labels[0] == "Cost (USD/ha)"  # the goal's own number comes first
+    assert "Bad-year yield, P10 (t/ha)" in labels
+    assert any("Lowest cost" in c.value for c in at.caption)
+
+
+def test_goal_headlines() -> None:
+    res = {
+        **RESULT,
+        "objective": "max_yield",
+        "evaluation": {**RESULT["evaluation"], "p10_yield_t_ha": 41.0},
+    }
+    tiles = headline(res)
+    assert next(iter(tiles)) == "Yield (t/ha)"
+    assert tiles["Bad-year yield, P10 (t/ha)"] == "41.0"
+    req = build_request(
+        *AL_GHAB,
+        objective="min_cost",
+        years=2,
+        max_irrigation_mm=None,
+        max_cost_per_ha=None,
+        max_n_kg_ha=None,
+        potato_price_per_t=None,
+        targets={"min_mean_yield_t_ha": 30.0, "min_p10_yield_t_ha": 20.0},
+    )
+    assert req["targets"] == {"min_mean_yield_t_ha": 30.0, "min_p10_yield_t_ha": 20.0}
