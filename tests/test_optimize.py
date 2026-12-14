@@ -86,6 +86,37 @@ def test_other_costs_are_added_once(prices) -> None:
     )
 
 
+def test_cost_is_minimized_yield_maximized(prices) -> None:
+    from potato_opt.optimize.problem import objective_value
+
+    ev = summarize(PLAN, [_result(40.0, 400.0), _result(50.0, 400.0)], prices)
+    assert objective_value(ev, "mean_cost") == pytest.approx(-ev.mean_cost)
+    assert objective_value(ev, "mean_yield") == pytest.approx(45.0)
+    assert ev.yields == (40.0, 50.0)
+    assert ev.p10_yield == pytest.approx(41.0)
+
+
+def test_yield_targets_add_two_constraints(cfg, prices) -> None:
+    from potato_opt.config import YieldTargets
+    from potato_opt.optimize.problem import target_values
+
+    targets = YieldTargets(placeholder=True, min_mean_yield_t_ha=42.0, min_p10_yield_t_ha=45.0)
+    ev = summarize(PLAN, [_result(40.0, 400.0), _result(50.0, 400.0)], prices)
+    g = target_values(ev, targets)
+    assert g[0] < 0  # mean 45 >= 42: met
+    assert g[1] > 0  # P10 41 < 45: missed
+
+    def fake(plan: Plan) -> Evaluation:
+        return ev
+
+    problem = PlanProblem(fake, cfg.bounds, cfg.constraints, "mean_cost", targets)
+    assert problem.n_ieq_constr == 5
+    out: dict = {}
+    problem._evaluate(np.mean(variable_bounds(cfg.bounds), axis=0), out)
+    assert out["F"][0] == pytest.approx(ev.mean_cost)
+    assert len(out["G"]) == 5
+
+
 def test_summarize_mean_and_p10(prices) -> None:
     results = [_result(y, 400.0) for y in (20, 30, 40, 50, 60)]
     ev = summarize(PLAN, results, prices)

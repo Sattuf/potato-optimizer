@@ -57,6 +57,60 @@ def test_send_conditions_receive_plan(client_factory) -> None:
     assert "prices" not in res["placeholders"]  # the request gave its own price
 
 
+def _solve(client, **extra) -> dict:
+    request = {**AL_GHAB, "years": 2, "n_evals": 12, **extra}
+    r = client.post("/optimize", json=request)
+    assert r.status_code == 202, r.text
+    job = wait_for(client, r.json()["job_id"])
+    assert job["status"] == "done", job
+    return job["result"]
+
+
+def test_lowest_cost_goal_meets_yield_targets(client_factory) -> None:
+    """Cheapest plan that still counts as a success (targets given by the farmer)."""
+    client = client_factory()
+    res = _solve(
+        client,
+        objective="min_cost",
+        targets={"min_mean_yield_t_ha": 20, "min_p10_yield_t_ha": 15},
+    )
+    assert res["objective"] == "min_cost"
+    assert res["algorithm"] == "PSO"
+    assert res["yield_targets"] == {"min_mean_yield_t_ha": 20, "min_p10_yield_t_ha": 15}
+    ev = res["evaluation"]
+    if res["feasible"]:
+        assert ev["mean_yield_t_ha"] >= 20
+        assert ev["p10_yield_t_ha"] >= 15
+    assert "yield targets" not in res["placeholders"]  # the farmer gave their own
+
+
+def test_impossible_target_is_reported_by_name(client_factory) -> None:
+    res = _solve(
+        client_factory(),
+        objective="min_cost",
+        targets={"min_mean_yield_t_ha": 140, "min_p10_yield_t_ha": 0},
+    )
+    assert res["feasible"] is False
+    assert res["unmet"] == ["average yield target"]
+
+
+def test_lowest_cost_goal_uses_configured_targets(client_factory) -> None:
+    res = _solve(client_factory(), objective="min_cost")
+    assert res["yield_targets"] == {"min_mean_yield_t_ha": 35, "min_p10_yield_t_ha": 25}
+    assert "yield targets" in res["placeholders"]
+
+
+def test_highest_yield_goal_keeps_near_best_yield(client_factory) -> None:
+    """Highest yield, then the cheapest plan within 1 % of it (AquaCrop both times here)."""
+    res = _solve(client_factory(), objective="max_yield")
+    assert res["objective"] == "max_yield"
+    best = res["best_yield_found_t_ha"]
+    assert best is not None and best > 0
+    assert res["evaluation"]["mean_yield_t_ha"] >= best * 0.99 - 1e-6
+    assert res["yield_targets"] is None
+    assert res["n_evals"] >= 12 + 6  # search + cost tie-break
+
+
 def test_surrogate_used_near_its_site(client_factory, tmp_path) -> None:
     cfg = api_config(tmp_path)
     tiny_surrogate(cfg.surrogate.models_dir)
@@ -86,7 +140,8 @@ def test_site_summary(client_factory) -> None:
     [
         {"lat": 100, "lon": 36.36},
         {"lat": 35.6, "lon": 36.36, "years": 0},
-        {"lat": 35.6, "lon": 36.36, "objective": "max_yield"},
+        {"lat": 35.6, "lon": 36.36, "objective": "max_luck"},
+        {"lat": 35.6, "lon": 36.36, "targets": {"min_mean_yield_t_ha": -1}},
         {"lat": 35.6, "lon": 36.36, "limits": {"max_n_kg_ha": -5}},
         {"lat": 35.6, "lon": 36.36, "prices": {"potato_price_per_t": 1e9}},
         {"lat": 35.6, "lon": 36.36, "secret_field": "DROP TABLE"},

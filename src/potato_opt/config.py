@@ -249,6 +249,17 @@ class FarmConstraints(StrictModel):
     max_total_n_kg_ha: float = Field(ge=0)
 
 
+class YieldTargets(StrictModel):
+    """What a "successful" season means when the goal is the lowest cost.
+
+    Without such a floor the cheapest plan is to plant nothing.
+    """
+
+    placeholder: bool
+    min_mean_yield_t_ha: float = Field(ge=0)
+    min_p10_yield_t_ha: float = Field(ge=0)  # yield in a bad year (10th percentile)
+
+
 class OptimizeRunSettings(StrictModel):
     """Size of one optimization run (quick local or full cloud)."""
 
@@ -279,6 +290,7 @@ class OptimizeConfig(StrictModel):
     objective: Literal["mean_profit", "p10_profit"]
     bounds: PlanBounds
     constraints: FarmConstraints
+    targets: YieldTargets | None = None  # used by the API's "lowest cost" goal
     quick: OptimizeRunSettings
     full: OptimizeRunSettings
     de: DEParams
@@ -407,6 +419,13 @@ class ApiDefaults(StrictModel):
     n_evals_surrogate: int = Field(ge=1)
     pop_size: int = Field(ge=2)
     seed: int
+    # PSO ranked first in the task-7 comparison (30 runs, Friedman + Holm); DE kept for checks.
+    algorithm: Literal["PSO", "DE"] = "PSO"
+    # "Highest yield": among plans within this share of the best yield, take the cheapest.
+    yield_tolerance_pct: float = Field(default=1.0, ge=0, le=20)
+    # "Lowest cost": the cheapest plan sits exactly on the yield floor, so a small error of the
+    # fast surrogate can push it below once AquaCrop checks it. Search above the floor by this.
+    surrogate_target_margin_pct: float = Field(default=5.0, ge=0, le=50)
 
 
 class ApiConfig(StrictModel):

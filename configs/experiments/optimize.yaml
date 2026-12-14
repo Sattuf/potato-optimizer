@@ -27,6 +27,13 @@ constraints:
   max_mean_irrigation_mm: 500
   max_mean_cost_per_ha: 2500
   max_total_n_kg_ha: 250
+# "Lowest cost" goal (API): a season only counts as successful above these yields.
+# PLACEHOLDER from the owner's benchmark file (configs/benchmarks/aleppo_potato.yaml):
+# 35 t/ha is the lower end of well-managed farms; 25 t/ha is about the 2026 national mean.
+targets:
+  placeholder: true
+  min_mean_yield_t_ha: 35
+  min_p10_yield_t_ha: 25
 quick: {years: {first: 2022, last: 2024}, n_evals: 100, n_random: 100, pop_size: 10, n_jobs: 2}
 full: {years: {first: 2005, last: 2024}, n_evals: 1000, n_random: 1000, pop_size: 20, n_jobs: 4}
 de: {variant: "DE/rand/1/bin", CR: 0.7, F: 0.8}
