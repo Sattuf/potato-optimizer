@@ -11,7 +11,13 @@ bounds:
   placeholder: true
   planting_doy: {low: 40, high: 90}
   plant_density_per_ha: {low: 30000, high: 60000}
-  smt_pct: {low: 10, high: 90}
+  # Irrigation thresholds, % of total available water. Stage 1 (establishment) starts at
+  # 20 %: below ~19 % AquaCrop's young crop can die in dry springs (76 of 30000 surrogate
+  # samples, task 9), and FAO-56 (Table 22) gives potato an allowable depletion p = 0.35,
+  # i.e. irrigate well before 65 % of the available water is gone. Decided by the project
+  # owner on 2026-12-14.
+  smt1_pct: {low: 20, high: 90}
+  smt_pct: {low: 10, high: 90}         # stages 2-4
   n_splits: 2
   n_dose_kg_ha: {low: 0, high: 150}
   n_dose_dap: {low: 0, high: 80}

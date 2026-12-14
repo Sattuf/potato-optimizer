@@ -1,0 +1,78 @@
+{
+  "created_utc": "2026-12-14T02:11:11+00:00",
+  "potato_opt_version": "0.1.0",
+  "mode": "full",
+  "config": {
+    "name": "surrogate_xgb",
+    "seed": 20261218,
+    "base_config": "configs/experiments/optimize.yaml",
+    "weather_window_days": 120,
+    "n_blocks": 4,
+    "years": {
+      "first": 1995,
+      "last": 2024
+    },
+    "failure_yield_t_ha": 1.0,
+    "failure_region": {
+      "smt1_max_pct": 22.0
+    },
+    "quick": {
+      "n_samples": 300,
+      "n_failure_samples": 100,
+      "n_jobs": 2
+    },
+    "full": {
+      "n_samples": 20000,
+      "n_failure_samples": 10000,
+      "n_jobs": 4
+    },
+    "test_fraction": 0.2,
+    "min_r2": 0.95,
+    "xgboost": {
+      "n_estimators": 800.0,
+      "max_depth": 6.0,
+      "learning_rate": 0.05,
+      "subsample": 0.8,
+      "colsample_bytree": 0.9
+    },
+    "classifier": {
+      "n_estimators": 300.0,
+      "max_depth": 3.0,
+      "learning_rate": 0.1,
+      "scale_pos_weight": 20.0
+    },
+    "threshold": 0.5,
+    "output_dir": "experiments/results/surrogate"
+  },
+  "n_samples": 30000,
+  "n_train": 26000,
+  "n_test": 4000,
+  "failures_in_training": 70,
+  "metrics": {
+    "yield_water_limited_t_ha": {
+      "r2": 0.8900791547080239,
+      "rmse": 1.6745429648970742,
+      "mae": 0.6407290836551158,
+      "r2_normal_seasons": 0.9055715249010686
+    },
+    "irrigation_mm": {
+      "r2": 0.9465521320208072,
+      "rmse": 14.227114059617598,
+      "mae": 8.44937907754258,
+      "r2_normal_seasons": 0.9522796716628013
+    },
+    "season_days": {
+      "r2": 0.9090488577886539,
+      "rmse": 2.871434699568369,
+      "mae": 0.10576813261849538,
+      "r2_normal_seasons": 0.9288125482612565
+    },
+    "failures": {
+      "in_test": 6,
+      "detected": 5,
+      "false_alarms": 2,
+      "n_test": 4000
+    }
+  },
+  "success": false
+}

@@ -28,8 +28,8 @@ def variable_bounds(bounds: PlanBounds) -> tuple[np.ndarray, np.ndarray]:
     """Lower and upper bound vectors ``(xl, xu)`` in decision-vector order."""
     lows = [bounds.planting_doy.low, bounds.plant_density_per_ha.low]
     highs = [bounds.planting_doy.high, bounds.plant_density_per_ha.high]
-    lows += [bounds.smt_pct.low] * N_SMT
-    highs += [bounds.smt_pct.high] * N_SMT
+    lows += [r.low for r in bounds.smt_ranges()]
+    highs += [r.high for r in bounds.smt_ranges()]
     lows += [bounds.n_dose_kg_ha.low] * bounds.n_splits + [bounds.n_dose_dap.low] * bounds.n_splits
     highs += [bounds.n_dose_kg_ha.high] * bounds.n_splits + [
         bounds.n_dose_dap.high

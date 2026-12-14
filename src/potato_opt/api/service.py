@@ -6,6 +6,7 @@ RQ/Celery) without touching the web layer. See ``docs/adr/0002-api-jobs.md``.
 
 from __future__ import annotations
 
+import functools
 import logging
 import math
 import threading
@@ -17,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 import pandas as pd
@@ -51,6 +52,9 @@ from potato_opt.optimize.evaluate import AquaCropEvaluator, Evaluation, Evaluato
 from potato_opt.optimize.problem import PlanProblem, decode
 from potato_opt.optimize.single import best_feasible, run_pymoo_de
 from potato_opt.sim.aquacrop_sim import planting_date, simulate
+
+if TYPE_CHECKING:
+    from potato_opt.surrogate.model import Surrogate
 
 log = logging.getLogger("potato_opt.api")
 
@@ -223,17 +227,23 @@ def _placeholders(ctx: SolveContext, site: Site, req: OptimizeRequest) -> list[s
     return flags
 
 
+@functools.lru_cache(maxsize=2)
+def _load_surrogate(models_dir: str) -> Surrogate:
+    """Load the trained models once per process (they are read-only)."""
+    from potato_opt.surrogate.model import Surrogate
+
+    return Surrogate.load(Path(models_dir))
+
+
 def make_evaluator(
     ctx: SolveContext, site: Site, weather: pd.DataFrame, years: list[int], prices: PricesConfig
 ) -> tuple[Evaluator, str]:
     """The surrogate where it is valid (fast), otherwise AquaCrop."""
     if surrogate_applies(ctx.cfg, site.config.lat, site.config.lon):
-        from potato_opt.surrogate.model import SurrogateEvaluator, load_models
+        from potato_opt.surrogate.model import SurrogateEvaluator
 
-        models = load_models(ctx.cfg.surrogate.models_dir)
-        evaluator = SurrogateEvaluator(
-            models, weather, ctx.cultivar, years, prices, ctx.cfg.surrogate.window_days
-        )
+        surrogate = _load_surrogate(str(ctx.cfg.surrogate.models_dir))
+        evaluator = SurrogateEvaluator(surrogate, weather, ctx.cultivar, years, prices)
         return evaluator, "surrogate"
     aquacrop = AquaCropEvaluator(
         site=site, weather=weather, cultivar=ctx.cultivar, years=years, prices=prices

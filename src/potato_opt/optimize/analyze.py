@@ -37,6 +37,7 @@ TEXT_PRIMARY = "#1f1f1f"
 TEXT_SECONDARY = "#6b6b6b"
 GRID = "#e6e6e6"
 ALPHA = 0.05
+EARLY_SHARE = 0.02  # share of the budget hidden below the y axis in the convergence plot
 
 
 def load_traces(folder: Path) -> pd.DataFrame:
@@ -82,13 +83,12 @@ def summarize(traces: pd.DataFrame) -> dict[str, Any]:
             "mean_rank": ranks,
         }
     ).sort_values("mean_rank")
-    feasible = (
-        traces.sort_values("n_eval")
-        .groupby(["algorithm", "run"])
-        .tail(1)
-        .assign(ok=lambda d: d["best_feasible_profit"].notna())
-        .groupby("algorithm")["ok"]
-        .mean()
+    # From the raw per-evaluation flags (robust to how best-so-far columns were stored).
+    flagged = traces.assign(feasible_profit=traces["profit"].where(traces["feasible"] > 0))
+    per_run = flagged.groupby(["algorithm", "run"])["feasible_profit"].max()
+    feasible = per_run.notna().groupby("algorithm").mean()
+    summary["best_feasible_profit_mean"] = (
+        per_run.groupby("algorithm").mean().reindex(summary.index)
     )
     summary["runs_with_feasible"] = feasible.reindex(summary.index)
     result: dict[str, Any] = {
@@ -144,6 +144,13 @@ def plot_convergence(curves: pd.DataFrame, path: Path, currency: str = "USD") ->
         ax.plot(c["n_eval"], c["median"], color=color, linewidth=2, label=algo)
         if not c.empty:
             ends.append((float(c["median"].iloc[-1]), algo, color))
+    # Start the y axis after the first evaluations: the random first guesses sit far
+    # below and would squash the part where the algorithms differ (stated in the title).
+    first_shown = max(1, round(EARLY_SHARE * float(curves["n_eval"].max())))
+    early = curves[curves["n_eval"] == first_shown]["median"]
+    clipped = not early.empty
+    if clipped:
+        ax.set_ylim(bottom=float(early.min()))
     # Direct labels at line ends, spread around their mean so they never overlap.
     ends.sort()
     span = ax.get_ylim()[1] - ax.get_ylim()[0]
@@ -169,9 +176,10 @@ def plot_convergence(curves: pd.DataFrame, path: Path, currency: str = "USD") ->
         ax.plot([x_end], [y], marker="o", markersize=4, color=color)
     ax.set_xlabel("Plan evaluations", color=TEXT_SECONDARY)
     ax.set_ylabel(f"Best score: mean profit - penalty ({currency}/ha)", color=TEXT_SECONDARY)
-    ax.set_title(
-        "Convergence: median of runs, band = 25-75 %", color=TEXT_PRIMARY, loc="left", fontsize=11
-    )
+    title = "Convergence: median of runs, band = 25-75 %"
+    if clipped:
+        title += f" (y axis starts at evaluation {first_shown})"
+    ax.set_title(title, color=TEXT_PRIMARY, loc="left", fontsize=11)
     ax.grid(axis="y", color=GRID, linewidth=0.8)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
@@ -191,13 +199,15 @@ def markdown_table(result: dict[str, Any]) -> str:
     when the run found a feasible plan).
     """
     lines = [
-        "| Algorithm | Mean score | SD | Median | Best | Worst | Mean rank | Runs feasible |",
-        "|---|---|---|---|---|---|---|---|",
+        "| Algorithm | Mean score | SD | Median | Best | Worst | Mean rank | Runs feasible "
+        "| Mean best feasible profit |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for algo, r in result["table"].items():
         lines.append(
             f"| {algo} | {r['mean']:.0f} | {r['sd']:.0f} | {r['median']:.0f} | {r['best']:.0f} | "
-            f"{r['worst']:.0f} | {r['mean_rank']:.2f} | {100 * r['runs_with_feasible']:.0f}% |"
+            f"{r['worst']:.0f} | {r['mean_rank']:.2f} | {100 * r['runs_with_feasible']:.0f}% "
+            f"| {r['best_feasible_profit_mean']:.0f} |"
         )
     return "\n".join(lines)
 

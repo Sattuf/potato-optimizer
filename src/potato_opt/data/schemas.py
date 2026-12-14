@@ -130,8 +130,13 @@ class FieldObservationSchema(pa.DataFrameModel):
 
 
 class SurrogateSampleSchema(pa.DataFrameModel):
-    """Training samples for the AquaCrop surrogate: inputs and AquaCrop outputs."""
+    """Training samples for the AquaCrop surrogate: inputs and AquaCrop outputs.
 
+    Weather-block columns (``b<k>_<quantity>``) are checked with a regex because their
+    number depends on ``n_blocks`` in the config.
+    """
+
+    source: Series[str] = pa.Field(isin=["uniform", "failure_region"])
     year: Series[int] = pa.Field(ge=1981)
     planting_doy: Series[float] = pa.Field(ge=1, le=365)
     plant_density_per_ha: Series[float] = pa.Field(gt=0)
@@ -141,6 +146,9 @@ class SurrogateSampleSchema(pa.DataFrameModel):
     w_tmax_mean_c: Series[float] = pa.Field(ge=-90, le=60)
     w_tmin_mean_c: Series[float] = pa.Field(ge=-90, le=60)
     w_srad_mean: Series[float] = pa.Field(ge=0, le=45)
+    block_sum: Series[float] = pa.Field(ge=0, alias=r"^b\d+_(p|e|g)$", regex=True)
+    block_temp: Series[float] = pa.Field(ge=-90, le=60, alias=r"^b\d+_(tx|tn)$", regex=True)
+    block_srad: Series[float] = pa.Field(ge=0, le=45, alias=r"^b\d+_s$", regex=True)
     yield_water_limited_t_ha: Series[float] = pa.Field(ge=0)
     irrigation_mm: Series[float] = pa.Field(ge=0)
     season_days: Series[float] = pa.Field(gt=0)

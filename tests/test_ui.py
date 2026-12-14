@@ -5,15 +5,13 @@ import threading
 import time
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
 import pytest
 import uvicorn
 
 from potato_opt.api.main import create_app
 from potato_opt.ui.client import ApiClient, ApiError
 from potato_opt.ui.present import build_request, calendar, compare, headline, irrigation_rule
-from tests_helpers import api_config
+from tests_helpers import api_config, tiny_surrogate
 
 ROOT = Path(__file__).resolve().parents[1]
 AL_GHAB = (35.60, 36.36)
@@ -108,28 +106,11 @@ def test_client_times_out_cleanly() -> None:
         api.optimize({"lat": 1, "lon": 1})
 
 
-def _tiny_surrogate(models_dir: Path) -> None:
-    from xgboost import XGBRegressor
-
-    from potato_opt.surrogate.features import FEATURES, TARGETS
-    from potato_opt.surrogate.model import save_models
-
-    rng = np.random.default_rng(1)
-    x = pd.DataFrame({f: rng.uniform(0, 100, 60) for f in FEATURES}).to_numpy()
-    level = {"yield_water_limited_t_ha": 45.0, "irrigation_mm": 400.0, "season_days": 110.0}
-    models = {}
-    for t in TARGETS:
-        m = XGBRegressor(n_estimators=3, max_depth=2)
-        m.fit(x, level[t] + x[:, 2] * 0.05)
-        models[t] = m
-    save_models(models, models_dir)
-
-
 @pytest.fixture
 def live_api(site_and_weather, tmp_path):
     """A real HTTP server on a free local port (the UI talks to it like in production)."""
     cfg = api_config(tmp_path)
-    _tiny_surrogate(cfg.surrogate.models_dir)
+    tiny_surrogate(cfg.surrogate.models_dir)
     app = create_app(cfg, site_provider=lambda lat, lon: site_and_weather)
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
