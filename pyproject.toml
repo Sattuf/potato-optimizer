@@ -9,6 +9,7 @@ description = "Potato production optimization with AquaCrop and metaheuristics"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
+    "aquacrop==3.1.2",
     "httpx==0.29.0",
     "numpy==2.4.6",
     "pandas==3.1.2",
@@ -39,6 +40,10 @@ markers = [
     "slow: long-running tests (skipped locally with -m 'not slow')",
     "network: tests that need internet access",
 ]
+filterwarnings = [
+    # third-party code we must not modify (AquaCrop-OSPy)
+    "ignore::DeprecationWarning:aquacrop.*",
+]
 
 [tool.ruff]
 line-length = 100
@@ -60,3 +65,7 @@ python_version = "3.11"
 strict = true
 mypy_path = "src"
 packages = ["potato_opt"]
+
+[[tool.mypy.overrides]]
+module = ["aquacrop", "aquacrop.*"]
+ignore_missing_imports = true
