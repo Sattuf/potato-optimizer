@@ -1,0 +1,577 @@
+{
+  "created_utc": "2026-12-14T15:28:20+00:00",
+  "mode": "full",
+  "cultivar_label": "Spunta",
+  "exchange_rate_syp_per_usd": 134.5,
+  "seed_price_usd_t": 438.2899628252788,
+  "other_costs_usd_ha": {
+    "base": 2829.6703296703295,
+    "range": [
+      2263.7362637362635,
+      4527.472527472527
+    ]
+  },
+  "benchmarks": {
+    "good_farm_range": [
+      35.0,
+      50.0
+    ],
+    "typical_farm_range": [
+      20.0,
+      30.0
+    ],
+    "national_mean_2026": 25.5,
+    "fao_crop_water_requirement_mm": [
+      350.0,
+      650.0
+    ]
+  },
+  "runs": [
+    {
+      "site_id": "aleppo_south_tel_hadya",
+      "price_level": "low",
+      "price_usd_t": 300.0,
+      "feasible": true,
+      "elapsed_s": 1421.7,
+      "plan": {
+        "planting_doy": 15,
+        "plant_density_per_ha": 59918.0,
+        "smt_pct": [
+          43.419938808522495,
+          48.298807815458616,
+          81.66646237951932,
+          27.175167481190527
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 149.2,
+            "dap": 57
+          },
+          {
+            "amount_kg_ha": 100.7,
+            "dap": 60
+          }
+        ]
+      },
+      "best": {
+        "mean_profit": 13697.990691973197,
+        "p10_profit": 12445.748302448126,
+        "mean_yield": 61.83716771396438,
+        "mean_water": 410.5363929175361,
+        "mean_cost": 4853.159622216118,
+        "n_kg_ha": 249.89999999999998,
+        "mean_et": 395.3555295949276,
+        "min_profit": 11756.94530650762
+      },
+      "reference_date": {
+        "mean_profit": 12762.281171296558,
+        "p10_profit": 11856.90573139783,
+        "mean_yield": 58.8789685352602,
+        "mean_water": 458.78615998292037,
+        "mean_cost": 4901.409389281502,
+        "n_kg_ha": 249.89999999999998,
+        "mean_et": 406.84340523415676,
+        "min_profit": 11370.071595823469
+      },
+      "reference_profit_loss": 935.7095206766389,
+      "checks": {
+        "yield_t_ha": 61.83716771396438,
+        "yield_vs_good_farms": "above",
+        "yield_vs_typical_farms": "above",
+        "yield_ratio_to_national_mean": 2.4249869691750736,
+        "et_mm": 395.3555295949276,
+        "et_vs_fao_requirement": "within",
+        "irrigation_mm": 410.5363929175361
+      },
+      "price_curve": [
+        {
+          "price_usd_t": 300.0,
+          "mean_profit": 13697.990691973195
+        },
+        {
+          "price_usd_t": 349.1666666666667,
+          "mean_profit": 16738.318104576447
+        },
+        {
+          "price_usd_t": 398.3333333333333,
+          "mean_profit": 19778.64551717969
+        },
+        {
+          "price_usd_t": 447.5,
+          "mean_profit": 22818.97292978294
+        },
+        {
+          "price_usd_t": 496.66666666666663,
+          "mean_profit": 25859.30034238619
+        },
+        {
+          "price_usd_t": 545.8333333333333,
+          "mean_profit": 28899.627754989437
+        },
+        {
+          "price_usd_t": 595.0,
+          "mean_profit": 31939.955167592685
+        }
+      ],
+      "profit_at_cost_range": [
+        14263.924757907262,
+        12000.188494171
+      ]
+    },
+    {
+      "site_id": "aleppo_south_tel_hadya",
+      "price_level": "base",
+      "price_usd_t": 483.0,
+      "feasible": true,
+      "elapsed_s": 1461.9,
+      "plan": {
+        "planting_doy": 15,
+        "plant_density_per_ha": 59999.0,
+        "smt_pct": [
+          41.911293951146796,
+          81.29458008307392,
+          80.18496879215095,
+          83.43602456489106
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 106.8,
+            "dap": 33
+          },
+          {
+            "amount_kg_ha": 141.1,
+            "dap": 33
+          }
+        ]
+      },
+      "best": {
+        "mean_profit": 24982.870239367378,
+        "p10_profit": 23044.114808877774,
+        "mean_yield": 61.87935347047875,
+        "mean_water": 462.85918322583194,
+        "mean_cost": 4904.857486873856,
+        "n_kg_ha": 247.89999999999998,
+        "mean_et": 401.67768609438104,
+        "min_profit": 21693.82321611284
+      },
+      "reference_date": {
+        "mean_profit": 23559.8860695649,
+        "p10_profit": 22295.287458131043,
+        "mean_yield": 59.012344487313,
+        "mean_water": 501.0780141592546,
+        "mean_cost": 4943.076317807278,
+        "n_kg_ha": 247.89999999999998,
+        "mean_et": 411.9359622091435,
+        "min_profit": 21145.72411135862
+      },
+      "reference_profit_loss": 1422.9841698024793,
+      "checks": {
+        "yield_t_ha": 61.87935347047875,
+        "yield_vs_good_farms": "above",
+        "yield_vs_typical_farms": "above",
+        "yield_ratio_to_national_mean": 2.426641312567794,
+        "et_mm": 401.67768609438104,
+        "et_vs_fao_requirement": "within",
+        "irrigation_mm": 462.85918322583194
+      },
+      "price_curve": [
+        {
+          "price_usd_t": 300.0,
+          "mean_profit": 13658.948554269768
+        },
+        {
+          "price_usd_t": 349.1666666666667,
+          "mean_profit": 16701.35009990164
+        },
+        {
+          "price_usd_t": 398.3333333333333,
+          "mean_profit": 19743.751645533514
+        },
+        {
+          "price_usd_t": 447.5,
+          "mean_profit": 22786.15319116538
+        },
+        {
+          "price_usd_t": 496.66666666666663,
+          "mean_profit": 25828.554736797254
+        },
+        {
+          "price_usd_t": 545.8333333333333,
+          "mean_profit": 28870.95628242912
+        },
+        {
+          "price_usd_t": 595.0,
+          "mean_profit": 31913.357828060995
+        }
+      ],
+      "profit_at_cost_range": [
+        25548.804305301444,
+        23285.06804156518
+      ]
+    },
+    {
+      "site_id": "aleppo_south_tel_hadya",
+      "price_level": "high",
+      "price_usd_t": 595.0,
+      "feasible": true,
+      "elapsed_s": 840.6,
+      "plan": {
+        "planting_doy": 15,
+        "plant_density_per_ha": 59998.0,
+        "smt_pct": [
+          43.0476378018472,
+          56.40940827910905,
+          85.32412851599965,
+          37.803139480961086
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 113.5,
+            "dap": 50
+          },
+          {
+            "amount_kg_ha": 131.2,
+            "dap": 68
+          }
+        ]
+      },
+      "best": {
+        "mean_profit": 31891.95385347076,
+        "p10_profit": 29504.45650789077,
+        "mean_yield": 61.766069484243516,
+        "mean_water": 420.7211005042521,
+        "mean_cost": 4858.857489654136,
+        "n_kg_ha": 244.7,
+        "mean_et": 397.4146689447811,
+        "min_profit": 27879.881980589515
+      },
+      "reference_date": {
+        "mean_profit": 30155.96391453404,
+        "p10_profit": 28595.152413779106,
+        "mean_yield": 58.930374452056775,
+        "mean_water": 469.47249528985475,
+        "mean_cost": 4907.608884439738,
+        "n_kg_ha": 244.7,
+        "mean_et": 408.65378895935964,
+        "min_profit": 27145.072214606913
+      },
+      "reference_profit_loss": 1735.9899389367201,
+      "checks": {
+        "yield_t_ha": 61.766069484243516,
+        "yield_vs_good_farms": "above",
+        "yield_vs_typical_farms": "above",
+        "yield_ratio_to_national_mean": 2.4221988033036674,
+        "et_mm": 397.4146689447811,
+        "et_vs_fao_requirement": "within",
+        "irrigation_mm": 420.7211005042521
+      },
+      "price_curve": [
+        {
+          "price_usd_t": 300.0,
+          "mean_profit": 13670.963355618918
+        },
+        {
+          "price_usd_t": 349.1666666666667,
+          "mean_profit": 16707.79510526089
+        },
+        {
+          "price_usd_t": 398.3333333333333,
+          "mean_profit": 19744.626854902865
+        },
+        {
+          "price_usd_t": 447.5,
+          "mean_profit": 22781.458604544838
+        },
+        {
+          "price_usd_t": 496.66666666666663,
+          "mean_profit": 25818.290354186807
+        },
+        {
+          "price_usd_t": 545.8333333333333,
+          "mean_profit": 28855.12210382878
+        },
+        {
+          "price_usd_t": 595.0,
+          "mean_profit": 31891.953853470757
+        }
+      ],
+      "profit_at_cost_range": [
+        32457.887919404828,
+        30194.151655668564
+      ]
+    },
+    {
+      "site_id": "aleppo_west_atarib",
+      "price_level": "low",
+      "price_usd_t": 300.0,
+      "feasible": true,
+      "elapsed_s": 1458.4,
+      "plan": {
+        "planting_doy": 15,
+        "plant_density_per_ha": 59463.0,
+        "smt_pct": [
+          46.491026516535555,
+          68.03827724256254,
+          72.21113530651168,
+          55.86173296651771
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 139.2,
+            "dap": 31
+          },
+          {
+            "amount_kg_ha": 107.6,
+            "dap": 70
+          }
+        ]
+      },
+      "best": {
+        "mean_profit": 13614.158593056933,
+        "p10_profit": 12410.153293154131,
+        "mean_yield": 61.64326594788484,
+        "mean_water": 449.88905866420964,
+        "mean_cost": 4878.821191308517,
+        "n_kg_ha": 246.79999999999998,
+        "mean_et": 400.65988410162964,
+        "min_profit": 11596.746520606746
+      },
+      "reference_date": {
+        "mean_profit": 12732.132412307856,
+        "p10_profit": 12039.168596492802,
+        "mean_yield": 58.85550130204316,
+        "mean_water": 495.58584566078326,
+        "mean_cost": 4924.51797830509,
+        "n_kg_ha": 246.79999999999998,
+        "mean_et": 411.5526753978552,
+        "min_profit": 11232.93744094383
+      },
+      "reference_profit_loss": 882.026180749077,
+      "checks": {
+        "yield_t_ha": 61.64326594788484,
+        "yield_vs_good_farms": "above",
+        "yield_vs_typical_farms": "above",
+        "yield_ratio_to_national_mean": 2.4173829783484253,
+        "et_mm": 400.65988410162964,
+        "et_vs_fao_requirement": "within",
+        "irrigation_mm": 449.88905866420964
+      },
+      "price_curve": [
+        {
+          "price_usd_t": 300.0,
+          "mean_profit": 13614.158593056934
+        },
+        {
+          "price_usd_t": 349.1666666666667,
+          "mean_profit": 16644.952502161275
+        },
+        {
+          "price_usd_t": 398.3333333333333,
+          "mean_profit": 19675.74641126561
+        },
+        {
+          "price_usd_t": 447.5,
+          "mean_profit": 22706.54032036995
+        },
+        {
+          "price_usd_t": 496.66666666666663,
+          "mean_profit": 25737.334229474283
+        },
+        {
+          "price_usd_t": 545.8333333333333,
+          "mean_profit": 28768.12813857862
+        },
+        {
+          "price_usd_t": 595.0,
+          "mean_profit": 31798.922047682965
+        }
+      ],
+      "profit_at_cost_range": [
+        14180.092658990998,
+        11916.356395254736
+      ]
+    },
+    {
+      "site_id": "aleppo_west_atarib",
+      "price_level": "base",
+      "price_usd_t": 483.0,
+      "feasible": true,
+      "elapsed_s": 1084.1,
+      "plan": {
+        "planting_doy": 15,
+        "plant_density_per_ha": 59882.0,
+        "smt_pct": [
+          49.7331705371468,
+          63.68826528147015,
+          50.81523310928965,
+          82.358750080858
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 133.1,
+            "dap": 44
+          },
+          {
+            "amount_kg_ha": 115.3,
+            "dap": 60
+          }
+        ]
+      },
+      "best": {
+        "mean_profit": 24910.540909077165,
+        "p10_profit": 23020.78265694097,
+        "mean_yield": 61.724092050239236,
+        "mean_water": 462.16124382289934,
+        "mean_cost": 4902.195551188395,
+        "n_kg_ha": 248.39999999999998,
+        "mean_et": 400.6217294501918,
+        "min_profit": 21662.82155996218
+      },
+      "reference_date": {
+        "mean_profit": 23518.800983467438,
+        "p10_profit": 22236.046821333173,
+        "mean_yield": 58.93363351614905,
+        "mean_water": 506.109697467066,
+        "mean_cost": 4946.144004832563,
+        "n_kg_ha": 248.39999999999998,
+        "mean_et": 411.2252767821557,
+        "min_profit": 21131.73140639274
+      },
+      "reference_profit_loss": 1391.739925609727,
+      "checks": {
+        "yield_t_ha": 61.724092050239236,
+        "yield_vs_good_farms": "above",
+        "yield_vs_typical_farms": "above",
+        "yield_ratio_to_national_mean": 2.4205526294211466,
+        "et_mm": 400.6217294501918,
+        "et_vs_fao_requirement": "within",
+        "irrigation_mm": 462.16124382289934
+      },
+      "price_curve": [
+        {
+          "price_usd_t": 300.0,
+          "mean_profit": 13615.032063883375
+        },
+        {
+          "price_usd_t": 349.1666666666667,
+          "mean_profit": 16649.79992302014
+        },
+        {
+          "price_usd_t": 398.3333333333333,
+          "mean_profit": 19684.567782156897
+        },
+        {
+          "price_usd_t": 447.5,
+          "mean_profit": 22719.335641293663
+        },
+        {
+          "price_usd_t": 496.66666666666663,
+          "mean_profit": 25754.10350043042
+        },
+        {
+          "price_usd_t": 545.8333333333333,
+          "mean_profit": 28788.871359567187
+        },
+        {
+          "price_usd_t": 595.0,
+          "mean_profit": 31823.639218703953
+        }
+      ],
+      "profit_at_cost_range": [
+        25476.47497501123,
+        23212.738711274967
+      ]
+    },
+    {
+      "site_id": "aleppo_west_atarib",
+      "price_level": "high",
+      "price_usd_t": 595.0,
+      "feasible": true,
+      "elapsed_s": 956.3,
+      "plan": {
+        "planting_doy": 15,
+        "plant_density_per_ha": 59224.0,
+        "smt_pct": [
+          45.64732198575457,
+          44.890497083420875,
+          34.70011735854307,
+          39.360636742755304
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 141.3,
+            "dap": 48
+          },
+          {
+            "amount_kg_ha": 104.1,
+            "dap": 55
+          }
+        ]
+      },
+      "best": {
+        "mean_profit": 31822.871914007585,
+        "p10_profit": 29651.432309420572,
+        "mean_yield": 61.627960473270775,
+        "mean_water": 423.75,
+        "mean_cost": 4845.764567588545,
+        "n_kg_ha": 245.4,
+        "mean_et": 396.87769569260774,
+        "min_profit": 28076.326353392404
+      },
+      "reference_date": {
+        "mean_profit": 30058.702561929465,
+        "p10_profit": 28527.92900308063,
+        "mean_yield": 58.749104419358005,
+        "mean_water": 475.0,
+        "mean_cost": 4897.014567588545,
+        "n_kg_ha": 245.4,
+        "mean_et": 407.04261145447765,
+        "min_profit": 27442.68812465889
+      },
+      "reference_profit_loss": 1764.1693520781191,
+      "checks": {
+        "yield_t_ha": 61.627960473270775,
+        "yield_vs_good_farms": "above",
+        "yield_vs_typical_farms": "above",
+        "yield_ratio_to_national_mean": 2.4167827636576775,
+        "et_mm": 396.87769569260774,
+        "et_vs_fao_requirement": "within",
+        "irrigation_mm": 423.75
+      },
+      "price_curve": [
+        {
+          "price_usd_t": 300.0,
+          "mean_profit": 13642.623574392686
+        },
+        {
+          "price_usd_t": 349.1666666666667,
+          "mean_profit": 16672.664964328498
+        },
+        {
+          "price_usd_t": 398.3333333333333,
+          "mean_profit": 19702.706354264315
+        },
+        {
+          "price_usd_t": 447.5,
+          "mean_profit": 22732.747744200125
+        },
+        {
+          "price_usd_t": 496.66666666666663,
+          "mean_profit": 25762.789134135935
+        },
+        {
+          "price_usd_t": 545.8333333333333,
+          "mean_profit": 28792.830524071753
+        },
+        {
+          "price_usd_t": 595.0,
+          "mean_profit": 31822.87191400757
+        }
+      ],
+      "profit_at_cost_range": [
+        32388.80597994165,
+        30125.069716205388
+      ]
+    }
+  ]
+}
