@@ -207,6 +207,76 @@ class CalibrationConfig(StrictModel):
     output_dir: Path
 
 
+class PricesConfig(StrictModel):
+    """Market prices used to turn a simulated season into profit."""
+
+    name: str
+    placeholder: bool
+    currency: str
+    potato_price_per_t: float = Field(ge=0)
+    water_price_per_m3: float = Field(ge=0)
+    n_price_per_kg: float = Field(ge=0)
+    seed_price_per_t: float = Field(ge=0)
+    seed_tuber_mass_g: float = Field(gt=0)
+
+
+class PlanBounds(StrictModel):
+    """Lower/upper bounds of every decision variable."""
+
+    placeholder: bool
+    planting_doy: Range
+    plant_density_per_ha: Range
+    smt_pct: Range
+    n_splits: int = Field(ge=0)
+    n_dose_kg_ha: Range
+    n_dose_dap: Range
+
+
+class FarmConstraints(StrictModel):
+    """The farmer's limits: water quota, budget, environmental N cap."""
+
+    placeholder: bool
+    max_mean_irrigation_mm: float = Field(gt=0)
+    max_mean_cost_per_ha: float = Field(gt=0)
+    max_total_n_kg_ha: float = Field(ge=0)
+
+
+class OptimizeRunSettings(StrictModel):
+    """Size of one optimization run (quick local or full cloud)."""
+
+    years: YearSpan
+    n_evals: int = Field(gt=0)
+    n_random: int = Field(gt=0)
+    pop_size: int = Field(gt=1)
+    n_jobs: int = Field(ge=1)
+
+
+class DEParams(StrictModel):
+    """pymoo DE hyper-parameters."""
+
+    variant: str
+    CR: float = Field(ge=0, le=1)
+    F: float = Field(gt=0, le=2)
+
+
+class OptimizeConfig(StrictModel):
+    """Configuration of the single-objective plan optimization (task 6)."""
+
+    name: str
+    seed: int
+    site: Path
+    processed_dir: Path
+    cultivar: Path
+    prices: Path
+    objective: Literal["mean_profit", "p10_profit"]
+    bounds: PlanBounds
+    constraints: FarmConstraints
+    quick: OptimizeRunSettings
+    full: OptimizeRunSettings
+    de: DEParams
+    output_dir: Path
+
+
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:
     """Read a YAML file and validate it into ``model``.
 
@@ -230,3 +300,8 @@ def load_site(path: str | Path) -> SiteConfig:
 def load_cultivar(path: str | Path) -> CultivarConfig:
     """Load a cultivar configuration from ``configs/cultivars/<name>.yaml``."""
     return load_yaml_model(path, CultivarConfig)
+
+
+def load_prices(path: str | Path) -> PricesConfig:
+    """Load market prices from ``configs/prices/<name>.yaml``."""
+    return load_yaml_model(path, PricesConfig)
