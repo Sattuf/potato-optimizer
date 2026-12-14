@@ -38,3 +38,9 @@ defaults:
   n_evals_surrogate: 1500
   pop_size: 20
   seed: 20261219
+  # PSO ranked first in the task-7 comparison of five algorithms (30 runs each).
+  algorithm: PSO
+  # "Highest yield": among plans within 1 % of the best yield, the cheapest is returned.
+  yield_tolerance_pct: 1.0
+  # Surrogate yield error on test data: R2 0.959 (task 9); search 5 % above the yield floors.
+  surrogate_target_margin_pct: 5.0

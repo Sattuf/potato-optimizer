@@ -24,6 +24,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from pymoo.algorithms.soo.nonconvex.de import DE
+from pymoo.algorithms.soo.nonconvex.pso import PSO
 from pymoo.core.callback import Callback
 from pymoo.operators.sampling.lhs import LHS
 from pymoo.optimize import minimize
@@ -89,6 +90,22 @@ def run_pymoo_de(
     callback = BestPerGeneration()
     res = minimize(
         problem, algorithm, ("n_eval", n_evals), seed=seed, callback=callback, verbose=False
+    )
+    return res, callback.history
+
+
+def run_pymoo_pso(
+    problem: PlanProblem, pop_size: int, n_evals: int, seed: int
+) -> tuple[Any, list[dict[str, float]]]:
+    """Run pymoo's PSO (its default adaptive settings, as in task 7) for ``n_evals``."""
+    callback = BestPerGeneration()
+    res = minimize(
+        problem,
+        PSO(pop_size=pop_size, sampling=LHS()),
+        ("n_eval", n_evals),
+        seed=seed,
+        callback=callback,
+        verbose=False,
     )
     return res, callback.history
 
