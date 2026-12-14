@@ -1,0 +1,15 @@
+# Only what the image needs; never secrets or local data.
+.git
+.github
+.venv
+.env
+.env.*
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+data
+experiments
+tests
+docs
+*.parquet

@@ -1,0 +1,54 @@
+# Start everything:  docker compose up --build
+#   UI   -> http://localhost:8501
+#   API  -> http://localhost:8000/docs
+# Ports are bound to localhost only; put a reverse proxy with TLS in front to expose them.
+name: potato-optimizer
+
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *hardening
+    build: .
+    image: potato-optimizer:local
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - weather-cache:/app/data/raw/cache   # NASA POWER / SoilGrids answers survive restarts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  ui:
+    <<: *hardening
+    image: potato-optimizer:local
+    command:
+      - streamlit
+      - run
+      - app/streamlit_app.py
+      - --server.port=8501
+      - --server.address=0.0.0.0
+      - --server.headless=true
+    environment:
+      POTATO_API_URL: http://api:8000
+      HOME: /tmp                              # Streamlit writes small state files under $HOME
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  weather-cache:

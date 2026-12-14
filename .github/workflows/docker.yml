@@ -1,0 +1,28 @@
+name: Docker
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build and start (as on a new machine)
+        run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: UI answers
+        run: curl --fail --silent http://127.0.0.1:8501/_stcore/health
+      - name: Site summary and one optimization through the running stack
+        run: python3 scripts/smoke_compose.py
+      - name: Logs
+        if: always()
+        run: docker compose logs --no-color
+      - name: Stop
+        if: always()
+        run: docker compose down --volumes

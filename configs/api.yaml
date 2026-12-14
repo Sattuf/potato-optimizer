@@ -20,7 +20,7 @@ prices: configs/prices/placeholder_usd.yaml
 optimize_base: configs/experiments/optimize.yaml   # decision bounds and DE parameters
 surrogate:
   site: configs/sites/al_ghab.yaml                 # the surrogate is only valid near the site it was trained on
-  models_dir: experiments/results/surrogate/full/models
+  models_dir: models/surrogate                     # trained by the full task-9 run (models/README.md)
   max_distance_km: 10
   window_days: 120
 limits:
