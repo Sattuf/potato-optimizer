@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
@@ -96,7 +98,7 @@ def plan_to_columns(plan: Plan, max_n_doses: int) -> dict[str, float]:
     return row
 
 
-def plan_from_columns(row: dict[str, float]) -> Plan:
+def plan_from_columns(row: Mapping[str, Any]) -> Plan:
     """Rebuild a plan from a table row written by ``plan_to_columns``.
 
     Zero-amount doses are padding and are dropped.
