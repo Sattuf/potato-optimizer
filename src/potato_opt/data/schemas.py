@@ -127,3 +127,25 @@ class FieldObservationSchema(pa.DataFrameModel):
     def no_missing(cls, df: pd.DataFrame) -> bool:
         """No missing value in any column."""
         return not bool(df.isna().any().any())
+
+
+class SurrogateSampleSchema(pa.DataFrameModel):
+    """Training samples for the AquaCrop surrogate: inputs and AquaCrop outputs."""
+
+    year: Series[int] = pa.Field(ge=1981)
+    planting_doy: Series[float] = pa.Field(ge=1, le=365)
+    plant_density_per_ha: Series[float] = pa.Field(gt=0)
+    smt_pct: Series[float] = pa.Field(ge=0, le=100, alias=r"^smt[1-4]_pct$", regex=True)
+    w_precip_mm: Series[float] = pa.Field(ge=0)
+    w_et0_mm: Series[float] = pa.Field(ge=0)
+    w_tmax_mean_c: Series[float] = pa.Field(ge=-90, le=60)
+    w_tmin_mean_c: Series[float] = pa.Field(ge=-90, le=60)
+    w_srad_mean: Series[float] = pa.Field(ge=0, le=45)
+    yield_water_limited_t_ha: Series[float] = pa.Field(ge=0)
+    irrigation_mm: Series[float] = pa.Field(ge=0)
+    season_days: Series[float] = pa.Field(gt=0)
+
+    class Config:
+        """Coerce dtypes; no missing values (pandera default: not nullable)."""
+
+        coerce = True

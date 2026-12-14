@@ -1,0 +1,20 @@
+# Task 9: a fast XGBoost surrogate of AquaCrop.
+# Inputs: the 6 decisions AquaCrop sees (planting day, density, 4 irrigation thresholds)
+#         + weather summaries of the season window. Nitrogen is NOT learned: the analytic
+#         nitrogen factor (ADR 0001) is applied on top, exactly as in simulate().
+name: surrogate_xgb
+seed: 20261218
+base_config: configs/experiments/optimize.yaml
+weather_window_days: 120          # days after planting summarized into weather features
+years: {first: 1995, last: 2024}
+quick: {n_samples: 300, n_jobs: 2}
+full: {n_samples: 20000, n_jobs: 4}
+test_fraction: 0.2
+min_r2: 0.95
+xgboost:
+  n_estimators: 800
+  max_depth: 6
+  learning_rate: 0.05
+  subsample: 0.8
+  colsample_bytree: 0.9
+output_dir: experiments/results/surrogate

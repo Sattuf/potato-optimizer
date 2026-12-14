@@ -20,7 +20,9 @@ dependencies = [
     "pydantic==2.14.4",
     "pymoo==0.6.2",
     "pyyaml==6.0.4",
+    "scikit-learn==1.9.1",
     "scipy==1.17.1",
+    "xgboost-cpu==3.2.0",
 ]
 
 [project.optional-dependencies]
@@ -74,5 +76,5 @@ mypy_path = "src"
 packages = ["potato_opt"]
 
 [[tool.mypy.overrides]]
-module = ["aquacrop", "aquacrop.*", "scipy", "scipy.*", "pymoo", "pymoo.*"]
+module = ["aquacrop", "aquacrop.*", "scipy", "scipy.*", "pymoo", "pymoo.*", "sklearn", "sklearn.*", "xgboost", "xgboost.*", "optuna", "optuna.*", "cma", "cma.*"]
 ignore_missing_imports = true

@@ -325,6 +325,29 @@ class ParetoConfig(StrictModel):
     output_dir: Path
 
 
+class SurrogateRunSettings(StrictModel):
+    """Size of surrogate data generation (quick or full)."""
+
+    n_samples: int = Field(gt=0)
+    n_jobs: int = Field(ge=1)
+
+
+class SurrogateConfig(StrictModel):
+    """Configuration of the surrogate model experiment (task 9)."""
+
+    name: str
+    seed: int
+    base_config: Path
+    weather_window_days: int = Field(gt=0)
+    years: YearSpan
+    quick: SurrogateRunSettings
+    full: SurrogateRunSettings
+    test_fraction: float = Field(gt=0, lt=1)
+    min_r2: float = Field(gt=0, le=1)
+    xgboost: dict[str, float]
+    output_dir: Path
+
+
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:
     """Read a YAML file and validate it into ``model``.
 
