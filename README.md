@@ -18,6 +18,46 @@ uv run mypy
 
 Copy `.env.example` to `.env` for local settings. Never commit `.env`.
 
+## Run the application
+
+With Docker (nothing else needed):
+
+```powershell
+docker compose up --build
+```
+
+UI: http://localhost:8501 · API docs: http://localhost:8000/docs
+
+Without Docker (two terminals):
+
+```powershell
+uv run uvicorn potato_opt.api.main:create_app --factory --port 8000
+uv run --extra ui streamlit run app/streamlit_app.py
+```
+
+## Reproduce the experiments
+
+Every script takes `--quick` (small, for a laptop) or `--full` (GitHub Actions).
+Results are written to `experiments/results/<experiment>/<quick|full>/` with their config.
+
+| Task | Command |
+|---|---|
+| 2 data | `uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --quick` |
+| 4 twin | `uv run python -m potato_opt.calibrate.twin --quick` |
+| 5 calibration | `uv run python -m potato_opt.calibrate.de --quick` |
+| 6 DE vs random | `uv run python -m potato_opt.optimize.single --quick` |
+| 7 comparison | `uv run python -m potato_opt.optimize.compare --quick` then `uv run python -m potato_opt.optimize.analyze --traces experiments/results/compare/quick/traces` |
+| 8 Pareto | `uv run python -m potato_opt.optimize.pareto --quick` |
+| 9 surrogate | `uv run python -m potato_opt.surrogate.dataset --quick` then `uv run python -m potato_opt.surrogate.model --quick` |
+
+Full runs in the cloud (repository Actions tab, or):
+
+```powershell
+gh workflow run heavy.yml -f experiment=calibration
+```
+
+`experiment` is one of `fetch-data`, `calibration`, `optimize-de`, `compare`, `pareto`, `surrogate`.
+
 ## Layout
 
 | Path | Purpose |
@@ -36,4 +76,5 @@ Copy `.env.example` to `.env` for local settings. Never commit `.env`.
 ## CI
 
 - `CI` (every push): ruff, mypy --strict, pytest, gitleaks, pip-audit.
+- `Docker` (every push): builds the image, starts `docker compose`, runs one optimization through it.
 - `Heavy experiments` (manual `workflow_dispatch`): long runs, results uploaded as artifacts.
