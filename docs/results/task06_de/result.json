@@ -1,0 +1,203 @@
+{
+  "created_utc": "2026-12-14T11:13:22+00:00",
+  "potato_opt_version": "0.1.0",
+  "mode": "full",
+  "config": {
+    "name": "optimize_de",
+    "seed": 20261216,
+    "site": "configs/sites/al_ghab.yaml",
+    "processed_dir": "data/processed",
+    "cultivar": "configs/cultivars/potato_local.yaml",
+    "prices": "configs/prices/placeholder_usd.yaml",
+    "objective": "mean_profit",
+    "bounds": {
+      "placeholder": true,
+      "planting_doy": {
+        "low": 40.0,
+        "high": 90.0
+      },
+      "plant_density_per_ha": {
+        "low": 30000.0,
+        "high": 60000.0
+      },
+      "smt1_pct": {
+        "low": 20.0,
+        "high": 90.0
+      },
+      "smt_pct": {
+        "low": 10.0,
+        "high": 90.0
+      },
+      "n_splits": 2,
+      "n_dose_kg_ha": {
+        "low": 0.0,
+        "high": 150.0
+      },
+      "n_dose_dap": {
+        "low": 0.0,
+        "high": 80.0
+      }
+    },
+    "constraints": {
+      "placeholder": true,
+      "max_mean_irrigation_mm": 500.0,
+      "max_mean_cost_per_ha": 2500.0,
+      "max_total_n_kg_ha": 250.0
+    },
+    "quick": {
+      "years": {
+        "first": 2022,
+        "last": 2024
+      },
+      "n_evals": 100,
+      "n_random": 100,
+      "pop_size": 10,
+      "n_jobs": 2
+    },
+    "full": {
+      "years": {
+        "first": 2005,
+        "last": 2024
+      },
+      "n_evals": 1000,
+      "n_random": 1000,
+      "pop_size": 20,
+      "n_jobs": 4
+    },
+    "de": {
+      "variant": "DE/rand/1/bin",
+      "CR": 0.7,
+      "F": 0.8
+    },
+    "output_dir": "experiments/results/optimize"
+  },
+  "settings": {
+    "years": {
+      "first": 2005,
+      "last": 2024
+    },
+    "n_evals": 1000,
+    "n_random": 1000,
+    "pop_size": 20,
+    "n_jobs": 4
+  },
+  "objective": "mean_profit",
+  "random": {
+    "n_evals": 1000,
+    "n_feasible": 545,
+    "best_objective": 12018.895486625775,
+    "best": {
+      "plan": {
+        "planting_doy": 40,
+        "plant_density_per_ha": 48424.0,
+        "smt_pct": [
+          58.3771829954476,
+          70.11324634197366,
+          75.65812577915901,
+          56.79277386830399
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 115.8,
+            "dap": 41
+          },
+          {
+            "amount_kg_ha": 113.3,
+            "dap": 56
+          }
+        ]
+      },
+      "evaluation": {
+        "mean_profit": 12018.895486625775,
+        "p10_profit": 11563.187106626247,
+        "mean_yield": 56.766806096012964,
+        "mean_water": 445.166037377469,
+        "mean_cost": 2172.806037377469,
+        "n_kg_ha": 229.1,
+        "profits": [
+          11172.543554083846,
+          11764.983305461263,
+          11848.003636824653,
+          11606.591945797623,
+          12229.437974897286,
+          12202.263434349354,
+          12520.966568571457,
+          11047.146175559286,
+          11934.858942208946,
+          12070.946739538793,
+          12606.463323258244,
+          12187.678275777125,
+          11848.001565476043,
+          11851.647237983358,
+          12555.319793384744,
+          12493.368586461012,
+          11723.946463896871,
+          12152.599880797165,
+          12608.985760579159,
+          11952.156567609267
+        ]
+      }
+    },
+    "elapsed_s": 830.2
+  },
+  "de": {
+    "n_evals": 1000,
+    "best_objective": 12107.654769150686,
+    "best": {
+      "plan": {
+        "planting_doy": 40,
+        "plant_density_per_ha": 54607.0,
+        "smt_pct": [
+          61.52955028852554,
+          72.43581832976861,
+          42.25304984989462,
+          42.254427231374166
+        ],
+        "n_doses": [
+          {
+            "amount_kg_ha": 147.6,
+            "dap": 36
+          },
+          {
+            "amount_kg_ha": 99.4,
+            "dap": 51
+          }
+        ]
+      },
+      "evaluation": {
+        "mean_profit": 12107.654769150686,
+        "p10_profit": 11639.468001933707,
+        "mean_yield": 57.92435627202276,
+        "mean_water": 438.82429885500403,
+        "mean_cost": 2373.4342988550043,
+        "n_kg_ha": 247.0,
+        "profits": [
+          11242.870621583834,
+          11838.966208664195,
+          11961.230595592337,
+          11683.534377528136,
+          12332.07188917033,
+          12309.09657032459,
+          12629.398762697125,
+          11116.95870804043,
+          12023.368769563645,
+          12147.8866664776,
+          12706.907085008104,
+          12300.503399197369,
+          11965.562495369571,
+          11935.340579052996,
+          12538.017703728308,
+          12581.90435679142,
+          11840.37184923081,
+          12250.239839833375,
+          12693.268983989263,
+          12055.595921170278
+        ]
+      }
+    },
+    "elapsed_s": 976.2
+  },
+  "success": true,
+  "improvement_abs": 88.7592825249103,
+  "improvement_pct": 0.7384978313829142
+}

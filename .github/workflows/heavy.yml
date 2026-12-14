@@ -63,6 +63,12 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.11 --all-extras --locked
       - run: nproc
+      # Raw NASA POWER / SoilGrids answers are kept between runs: SoilGrids often times
+      # out when several jobs ask at once, and the answers for a fixed site never change.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw/cache
+          key: raw-api-${{ hashFiles('configs/sites/*.yaml') }}
       - name: Weather and soil (30 years)
         run: uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --full
       - name: Twin experiment (50 fields)
@@ -86,6 +92,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.11 --all-extras --locked
+      # Raw NASA POWER / SoilGrids answers are kept between runs: SoilGrids often times
+      # out when several jobs ask at once, and the answers for a fixed site never change.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw/cache
+          key: raw-api-${{ hashFiles('configs/sites/*.yaml') }}
       - name: Weather and soil (30 years)
         run: uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --full
       - name: DE vs 1000 random plans (20 weather years)
@@ -106,6 +118,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.11 --all-extras --locked
+      # Raw NASA POWER / SoilGrids answers are kept between runs: SoilGrids often times
+      # out when several jobs ask at once, and the answers for a fixed site never change.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw/cache
+          key: raw-api-${{ hashFiles('configs/sites/*.yaml') }}
       - name: Weather and soil (30 years)
         run: uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --full
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -177,6 +195,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.11 --all-extras --locked
+      # Raw NASA POWER / SoilGrids answers are kept between runs: SoilGrids often times
+      # out when several jobs ask at once, and the answers for a fixed site never change.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw/cache
+          key: raw-api-${{ hashFiles('configs/sites/*.yaml') }}
       - name: Weather and soil (30 years)
         run: uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --full
       - name: NSGA-II profit vs water
@@ -196,6 +220,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --python 3.11 --all-extras --locked
+      # Raw NASA POWER / SoilGrids answers are kept between runs: SoilGrids often times
+      # out when several jobs ask at once, and the answers for a fixed site never change.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw/cache
+          key: raw-api-${{ hashFiles('configs/sites/*.yaml') }}
       - name: Weather and soil (30 years)
         run: uv run python -m potato_opt.data.fetch --site configs/sites/al_ghab.yaml --full
       - name: Latin-hypercube samples through AquaCrop
