@@ -376,6 +376,7 @@ class ApiLimits(StrictModel):
     max_queued_jobs: int = Field(ge=0)
     max_stored_jobs: int = Field(ge=1)
     rate_limit_per_minute: int = Field(ge=1)
+    poll_rate_limit_per_minute: int = Field(ge=1)
     max_body_bytes: int = Field(ge=256)
 
 
@@ -412,6 +413,24 @@ class ApiConfig(StrictModel):
             msg = "defaults exceed limits"
             raise ValueError(msg)
         return self
+
+
+class UiPreset(StrictModel):
+    """A named location offered in the UI."""
+
+    label: str
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
+class UiConfig(StrictModel):
+    """Configuration of the Streamlit UI (task 11)."""
+
+    name: str
+    api_url: str = Field(pattern=r"^https?://")
+    poll_interval_s: float = Field(gt=0)
+    timeout_s: float = Field(gt=0)
+    presets: list[UiPreset] = Field(min_length=1)
 
 
 def load_yaml_model(path: str | Path, model: type[ModelT]) -> ModelT:

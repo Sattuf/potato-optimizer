@@ -37,6 +37,9 @@ dev = [
     "types-pyyaml==6.0.12.20261206",
     "pip-audit==2.10.1",
 ]
+ui = [
+    "streamlit==1.68.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/potato_opt"]
