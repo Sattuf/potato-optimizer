@@ -12,7 +12,7 @@ from typing import Any
 import numpy as np
 from pymoo.core.problem import ElementwiseProblem
 
-from potato_opt.config import FarmConstraints, PlanBounds
+from potato_opt.config import FarmConstraints, PlanBounds, YieldTargets
 from potato_opt.optimize.evaluate import Evaluation, Evaluator
 from potato_opt.sim.aquacrop_sim import SimulationError
 from potato_opt.sim.models import NDose, Plan
@@ -22,6 +22,10 @@ N_SMT = 4
 FAILED_OBJECTIVE = 1e12
 FAILED_CONSTRAINT = 1e12
 CONSTRAINT_NAMES = ("water", "cost", "nitrogen")
+TARGET_NAMES = ("mean_yield", "p10_yield")  # extra constraints when yield targets are given
+# Objectives the optimizer can pursue, as "quantity to maximize". Cost is minimized, so its
+# value is negated; every other objective is an ``Evaluation`` attribute maximized as is.
+MINIMIZED = frozenset({"mean_cost"})
 
 
 def variable_bounds(bounds: PlanBounds) -> tuple[np.ndarray, np.ndarray]:
@@ -69,13 +73,29 @@ def constraint_values(ev: Evaluation, limits: FarmConstraints) -> np.ndarray:
     )
 
 
+def target_values(ev: Evaluation, targets: YieldTargets) -> np.ndarray:
+    """``g(x) <= 0`` form of the yield floors: mean yield and bad-year (P10) yield."""
+    return np.array(
+        [targets.min_mean_yield_t_ha - ev.mean_yield, targets.min_p10_yield_t_ha - ev.p10_yield]
+    )
+
+
 def objective_value(ev: Evaluation, objective: str) -> float:
-    """The quantity to maximize (pymoo minimizes, so callers negate it)."""
-    return float(getattr(ev, objective))
+    """The quantity to maximize (pymoo minimizes, so callers negate it).
+
+    ``mean_profit``, ``p10_profit`` and ``mean_yield`` are maximized; ``mean_cost`` is
+    minimized, which is the same as maximizing ``-mean_cost``.
+    """
+    value = float(getattr(ev, objective))
+    return -value if objective in MINIMIZED else value
 
 
 class PlanProblem(ElementwiseProblem):  # type: ignore[misc]
-    """Maximize expected (or 10th-percentile) profit subject to the farmer's limits."""
+    """Optimize one goal (profit, yield or cost) subject to the farmer's limits.
+
+    With ``targets`` two more constraints are added: the mean and bad-year yield must reach
+    the given floors (the "lowest cost of a successful season" goal).
+    """
 
     def __init__(
         self,
@@ -83,24 +103,28 @@ class PlanProblem(ElementwiseProblem):  # type: ignore[misc]
         bounds: PlanBounds,
         limits: FarmConstraints,
         objective: str,
+        targets: YieldTargets | None = None,
         **kwargs: Any,
     ) -> None:
-        """Set up variables, one objective and three inequality constraints."""
+        """Set up variables, one objective and three (or five) inequality constraints."""
         xl, xu = variable_bounds(bounds)
-        super().__init__(
-            n_var=len(xl), n_obj=1, n_ieq_constr=len(CONSTRAINT_NAMES), xl=xl, xu=xu, **kwargs
-        )
+        n_constr = len(CONSTRAINT_NAMES) + (len(TARGET_NAMES) if targets else 0)
+        super().__init__(n_var=len(xl), n_obj=1, n_ieq_constr=n_constr, xl=xl, xu=xu, **kwargs)
         self.evaluator = evaluator
         self.plan_bounds = bounds
         self.limits = limits
         self.objective = objective
+        self.targets = targets
 
     def _evaluate(self, x: np.ndarray, out: dict[str, Any], *args: Any, **kwargs: Any) -> None:
         try:
             ev = self.evaluator(decode(x, self.plan_bounds))
         except SimulationError:
             out["F"] = [FAILED_OBJECTIVE]
-            out["G"] = [FAILED_CONSTRAINT] * len(CONSTRAINT_NAMES)
+            out["G"] = [FAILED_CONSTRAINT] * self.n_ieq_constr
             return
         out["F"] = [-objective_value(ev, self.objective)]
-        out["G"] = constraint_values(ev, self.limits)
+        g = constraint_values(ev, self.limits)
+        if self.targets is not None:
+            g = np.concatenate([g, target_values(ev, self.targets)])
+        out["G"] = g

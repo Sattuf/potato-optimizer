@@ -33,6 +33,7 @@ from potato_opt.api.schemas import (
     PlanOut,
     SiteOut,
     SoilLayerOut,
+    YieldTargetsOut,
 )
 from potato_opt.config import (
     ApiConfig,
@@ -41,6 +42,7 @@ from potato_opt.config import (
     OptimizeConfig,
     PricesConfig,
     SiteConfig,
+    YieldTargets,
     load_cultivar,
     load_prices,
     load_site,
@@ -49,9 +51,17 @@ from potato_opt.config import (
 from potato_opt.data.fetch import fetch_site_data
 from potato_opt.data.site import Site
 from potato_opt.optimize.evaluate import AquaCropEvaluator, Evaluation, Evaluator
-from potato_opt.optimize.problem import PlanProblem, decode
-from potato_opt.optimize.single import best_feasible, run_pymoo_de
+from potato_opt.optimize.problem import (
+    CONSTRAINT_NAMES,
+    TARGET_NAMES,
+    PlanProblem,
+    constraint_values,
+    decode,
+    target_values,
+)
+from potato_opt.optimize.single import run_pymoo_de, run_pymoo_pso
 from potato_opt.sim.aquacrop_sim import planting_date, simulate
+from potato_opt.sim.models import Plan
 
 if TYPE_CHECKING:
     from potato_opt.surrogate.model import Surrogate
@@ -59,6 +69,23 @@ if TYPE_CHECKING:
 log = logging.getLogger("potato_opt.api")
 
 EARTH_RADIUS_KM = 6371.0
+# What each goal asks the optimizer for (see ``objective_value``).
+GOAL_OBJECTIVE = {
+    "mean_profit": "mean_profit",
+    "p10_profit": "p10_profit",
+    "min_cost": "mean_cost",
+    "max_yield": "mean_yield",
+}
+# Plain words for each constraint the verified plan may miss.
+UNMET_LABELS = {
+    "water": "water quota",
+    "cost": "budget",
+    "nitrogen": "nitrogen cap",
+    "mean_yield": "average yield target",
+    "p10_yield": "bad-year yield target",
+}
+# Share of the evaluation budget spent on the cost tie-break of the highest-yield goal.
+TIE_BREAK_BUDGET_SHARE = 0.5
 DAYS_PER_YEAR_MIN = 365
 
 
@@ -214,8 +241,26 @@ def _limits(ctx: SolveContext, req: OptimizeRequest) -> FarmConstraints:
     )
 
 
-def _placeholders(ctx: SolveContext, site: Site, req: OptimizeRequest) -> list[str]:
+def _targets(ctx: SolveContext, req: OptimizeRequest) -> YieldTargets | None:
+    """Yield floors of the lowest-cost goal (request values over configured defaults)."""
+    if req.objective != "min_cost":
+        return None
+    base = ctx.base.targets
+    asked = req.targets.model_dump(exclude_none=True)
+    if base is None and len(asked) < len(YieldTargets.model_fields) - 1:
+        msg = "the lowest-cost goal needs min_mean_yield_t_ha and min_p10_yield_t_ha"
+        raise ServiceError(msg, 422)
+    if base is None:
+        return YieldTargets(placeholder=False, **asked)
+    return base.model_copy(update={**asked, "placeholder": base.placeholder and not asked})
+
+
+def _placeholders(
+    ctx: SolveContext, site: Site, req: OptimizeRequest, targets: YieldTargets | None
+) -> list[str]:
     flags = []
+    if targets is not None and targets.placeholder:
+        flags.append("yield targets")
     if ctx.prices.placeholder and not req.prices.model_dump(exclude_none=True):
         flags.append("prices")
     if site.config.management.placeholder:
@@ -280,15 +325,35 @@ def solve(
         msg = f"n_evals must be at most {max_evals} for this location"
         raise ServiceError(msg, 422)
 
-    problem = PlanProblem(evaluator, ctx.base.bounds, limits, req.objective)
-    pop_size = min(cfg.defaults.pop_size, n_evals)
-    res, _ = run_pymoo_de(problem, ctx.base.de, pop_size, n_evals, cfg.defaults.seed)
-    x_pop, f_pop, g_pop = res.pop.get("X"), res.pop.get("F"), res.pop.get("G")
-    idx = best_feasible(f_pop, g_pop)
-    feasible = idx is not None
-    if idx is None:  # nothing met the limits: return the least-violating plan, flagged
-        idx = int(np.argmin(np.maximum(g_pop, 0).sum(axis=1)))
-    plan = decode(x_pop[idx], ctx.base.bounds)
+    targets = _targets(ctx, req)
+    search_targets = targets
+    if targets is not None and kind == "surrogate":
+        k = 1 + cfg.defaults.surrogate_target_margin_pct / 100
+        search_targets = targets.model_copy(
+            update={
+                "min_mean_yield_t_ha": targets.min_mean_yield_t_ha * k,
+                "min_p10_yield_t_ha": targets.min_p10_yield_t_ha * k,
+            }
+        )
+    problem = PlanProblem(
+        evaluator, ctx.base.bounds, limits, GOAL_OBJECTIVE[req.objective], search_targets
+    )
+    plan, value, feasible, used = _optimize(ctx, problem, n_evals)
+    best_yield = None
+    if req.objective == "max_yield" and feasible:
+        # Tie-break: many plans give almost the same top yield; pay for the cheapest one.
+        best_yield = value
+        floor = YieldTargets(
+            placeholder=False,
+            min_mean_yield_t_ha=value * (1 - cfg.defaults.yield_tolerance_pct / 100),
+            min_p10_yield_t_ha=0.0,
+        )
+        cheap = PlanProblem(evaluator, ctx.base.bounds, limits, "mean_cost", floor)
+        tie_evals = max(int(n_evals * TIE_BREAK_BUDGET_SHARE), 1)
+        plan2, _, feasible2, used2 = _optimize(ctx, cheap, tie_evals)
+        used += used2
+        if feasible2:
+            plan = plan2
 
     # Verify with the physical model, whatever the optimizer used.
     verify = AquaCropEvaluator(
@@ -298,8 +363,23 @@ def solve(
     seasons = [simulate(plan, site, weather, ctx.cultivar, year=y) for y in years]
     harvest_dap = round(float(np.mean([(s.date_harvest - s.date_planting).days for s in seasons])))
     planted: date = planting_date(plan.planting_doy, years[-1])
-    feasible = feasible and bool(np.all(_violations(ev, limits) <= 0))
+    violations = constraint_values(ev, limits)
+    names = list(CONSTRAINT_NAMES)
+    if targets is not None:
+        violations = np.concatenate([violations, target_values(ev, targets)])
+        names += TARGET_NAMES
+    unmet = [UNMET_LABELS[n] for n, v in zip(names, violations, strict=True) if v > 0]
+    feasible = feasible and not unmet
     return OptimizeResult(
+        objective=req.objective,
+        algorithm=cfg.defaults.algorithm,
+        yield_targets=None
+        if targets is None
+        else YieldTargetsOut(
+            min_mean_yield_t_ha=targets.min_mean_yield_t_ha,
+            min_p10_yield_t_ha=targets.min_p10_yield_t_ha,
+        ),
+        best_yield_found_t_ha=best_yield,
         plan=PlanOut(
             planting_doy=plan.planting_doy,
             planting_date=planted.strftime("%m-%d"),
@@ -313,23 +393,40 @@ def solve(
             mean_profit=ev.mean_profit,
             p10_profit=ev.p10_profit,
             mean_yield_t_ha=ev.mean_yield,
+            p10_yield_t_ha=ev.p10_yield,
             mean_irrigation_mm=ev.mean_water,
             mean_cost_per_ha=ev.mean_cost,
             years=years,
         ),
         optimizer_evaluator=kind,  # type: ignore[arg-type]
-        n_evals=int(res.algorithm.evaluator.n_eval),
+        n_evals=used,
         feasible=feasible,
+        unmet=unmet,
         currency=prices.currency,
-        placeholders=_placeholders(ctx, site, req),
+        placeholders=_placeholders(ctx, site, req, targets),
         elapsed_s=round(time.perf_counter() - start, 2),
     )
 
 
-def _violations(ev: Evaluation, limits: FarmConstraints) -> np.ndarray:
-    from potato_opt.optimize.problem import constraint_values
+def _optimize(
+    ctx: SolveContext, problem: PlanProblem, n_evals: int
+) -> tuple[Plan, float, bool, int]:
+    """Run the configured algorithm; return (plan, goal value, feasible, evaluations used).
 
-    return constraint_values(ev, limits)
+    pymoo keeps the best point found (``algorithm.opt``) with feasibility first: a plan that
+    meets every limit always beats one that does not; among plans that miss a limit, the one
+    that misses by least wins. The goal value is returned in "higher is better" form.
+    """
+    d = ctx.cfg.defaults
+    pop_size = min(d.pop_size, n_evals)
+    if d.algorithm == "PSO":
+        res, _ = run_pymoo_pso(problem, pop_size, n_evals, d.seed)
+    else:
+        res, _ = run_pymoo_de(problem, ctx.base.de, pop_size, n_evals, d.seed)
+    best = res.algorithm.opt[0]
+    feasible = bool(np.all(np.atleast_1d(best.G) <= 0))
+    plan = decode(best.X, ctx.base.bounds)
+    return plan, -float(best.F[0]), feasible, int(res.algorithm.evaluator.n_eval)
 
 
 @dataclass

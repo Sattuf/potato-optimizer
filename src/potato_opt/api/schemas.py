@@ -44,12 +44,28 @@ class PriceOverrides(_In):
     seed_price_per_t: float | None = Field(default=None, ge=0, le=20_000)
 
 
+class YieldTargetsIn(_In):
+    """Lowest-cost goal: the yields a season must reach to count as a success."""
+
+    min_mean_yield_t_ha: float | None = Field(default=None, ge=0, le=150)
+    min_p10_yield_t_ha: float | None = Field(default=None, ge=0, le=150)
+
+
+Goal = Literal["mean_profit", "p10_profit", "min_cost", "max_yield"]
+
+
 class OptimizeRequest(_In):
-    """``POST /optimize`` body: where the farm is and what the farmer wants."""
+    """``POST /optimize`` body: where the farm is and what the farmer wants.
+
+    Goals: ``mean_profit`` (highest average profit), ``p10_profit`` (safest profit in bad
+    years), ``min_cost`` (cheapest plan that still reaches the yield ``targets``) and
+    ``max_yield`` (highest yield within the limits; the cheapest of the near-best plans).
+    """
 
     lat: float = Field(ge=LAT_MIN, le=LAT_MAX)
     lon: float = Field(ge=LON_MIN, le=LON_MAX)
-    objective: Literal["mean_profit", "p10_profit"] = "mean_profit"
+    objective: Goal = "mean_profit"
+    targets: YieldTargetsIn = YieldTargetsIn()
     years: int | None = Field(default=None, ge=1, le=50, description="Past seasons to plan over")
     n_evals: int | None = Field(default=None, ge=10, le=100_000, description="Optimizer budget")
     limits: FarmLimits = FarmLimits()
@@ -88,19 +104,36 @@ class EvaluationOut(_Out):
     mean_profit: float
     p10_profit: float = Field(description="Bad-year profit: 10th percentile")
     mean_yield_t_ha: float
+    p10_yield_t_ha: float = Field(description="Bad-year yield: 10th percentile")
     mean_irrigation_mm: float
     mean_cost_per_ha: float
     years: list[int]
 
 
+class YieldTargetsOut(_Out):
+    """Yield floors that were applied (lowest-cost goal)."""
+
+    min_mean_yield_t_ha: float
+    min_p10_yield_t_ha: float
+
+
 class OptimizeResult(_Out):
     """A finished optimization."""
 
+    objective: Goal
+    algorithm: Literal["PSO", "DE"]
+    yield_targets: YieldTargetsOut | None = None
+    best_yield_found_t_ha: float | None = Field(
+        default=None, description="Highest-yield goal: best yield seen before cost tie-break"
+    )
     plan: PlanOut
     evaluation: EvaluationOut = Field(description="Verified with AquaCrop")
     optimizer_evaluator: Literal["surrogate", "aquacrop"]
     n_evals: int
     feasible: bool
+    unmet: list[str] = Field(
+        default_factory=list, description="Limits or targets the returned plan misses"
+    )
     currency: str
     placeholders: list[str] = Field(description="Inputs that are still provisional")
     elapsed_s: float
