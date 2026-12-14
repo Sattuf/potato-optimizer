@@ -1,0 +1,49 @@
+# أرقام مرجعية لمقارنة نتائج المحاكاة بالواقع. ليست مُدخلات للنموذج.
+
+season:
+  national_area_share_2026: {spring: 0.54, autumn: 0.42, summer: 0.04}
+  aleppo_share_of_national_area_2026: 0.34
+  source: "سانا 25/11/2026، مدير الإنتاج النباتي بوزارة الزراعة"
+  spring:
+    planting_window: ["01-15", "02-15"]
+    harvest_start_idlib: "07-01"
+    source: >
+      وزارة الزراعة: منتصف كانون الثاني إلى منتصف شباط هو الموعد الأمثل في حلب (الباب، اعزاز، عفرين)
+      (روناهي). مواعيد إدلب من مديرية زراعة إدلب (Enab Baladi English، 12/2023).
+    model_planting_date: "02-01"
+  autumn:
+    planting_window: ["07-15", "08-15"]
+    harvest_window: ["11-01", "02-28"]
+    source: "الخبرات الأكاديمية السورية: تُزرع بعد حصاد القمح في حلب وإدلب وحمص وحماة"
+
+cultivars:
+  reported_in_region: [Agria, Arizona, Montreal, Spunta, Sylvana]
+  model_choice: Spunta
+  note: >
+    Spunta من الأصناف المزروعة في إدلب (2023) واستُخدم في تجربة جفاف شمال حلب (2006-2007).
+    لم أجد مصدراً يؤكد أنه "الأشهر". Agria وArizona يتكرران أكثر في المصادر الحديثة.
+    AquaCrop لا يفرّق بين الأصناف إلا عبر طول الموسم، فالاختيار لا يغيّر النتائج كثيراً.
+
+yield_t_ha:
+  national_mean_2026: 25.5          # 970360 طن ÷ 38000 هكتار
+  national_mean_2026_source: "سانا 25/11/2026 وعنب بلدي 07/12/2026 (970,360 طن)"
+  syria_irrigated_spring_1996_2005: 24.4
+  syria_irrigated_spring_source: "Supply and Demand Prospects for Major Syrian Agricultural Products (wpage.unina.it/cafiero/syria)"
+  idlib_2023_most_varieties: [40, 60]
+  idlib_2023_industrial_varieties: [35, 40]
+  idlib_2023_farmer_reports: [12, 25]
+  idlib_2023_source: "Enab Baladi English، 12/2023، مدير زراعة إدلب ومزارعون من سرمين وتفتناز"
+  north_aleppo_2018: [40, 50]
+  north_aleppo_2018_source: "عنب بلدي 01/07/2018: دابق ومارع وأخترين، شمال حلب، وليس جنوبه أو غربه"
+  model_check:
+    good_farm_range: [35, 50]
+    typical_farm_range: [20, 30]
+    note: "إذا أعطت المحاكاة نحو 48 طن/هكتار فهي عند الحد الأعلى لمزرعة جيدة الإدارة، وليست المتوسط."
+
+water:
+  fao_crop_water_requirement_mm: [350, 650]
+  fao_source: "FAO, Crop yield response to water (i2800e), قسم البطاطا"
+  aleppo_univ_claim_m3_ha: {spring: 6222, autumn: 5198}
+  aleppo_univ_claim_verified: false
+  aleppo_univ_note: "لم أجد البحث الأصلي على الإنترنت. لا تذكره في المناقشة قبل الحصول على المرجع الكامل."
+  model_check_mm: [350, 650]

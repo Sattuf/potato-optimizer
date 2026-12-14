@@ -102,7 +102,20 @@ def fetch_site(
     Returns:
         Paths of the written ``weather``, ``soil`` and ``meta`` files.
     """
-    site = load_site(site_path)
+    return save_site_data(
+        load_site(site_path), out_dir=out_dir, cache_dir=cache_dir, quick=quick, client=client
+    )
+
+
+def save_site_data(
+    site: SiteConfig,
+    *,
+    out_dir: Path = DEFAULT_OUT,
+    cache_dir: Path = DEFAULT_CACHE,
+    quick: bool = False,
+    client: httpx.Client | None = None,
+) -> dict[str, Path]:
+    """Like ``fetch_site`` but for a ``SiteConfig`` already in memory."""
     data = fetch_site_data(site, cache_dir=cache_dir, quick=quick, client=client)
     weather, soil = data.weather, data.soil
 

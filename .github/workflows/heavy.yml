@@ -10,6 +10,7 @@ on:
         required: true
         type: choice
         options:
+          - aleppo
           - surrogate
           - pareto
           - compare
@@ -241,4 +242,78 @@ jobs:
             experiments/results/surrogate/full/metrics.json
             experiments/results/surrogate/full/feature_importance.csv
             experiments/results/surrogate/full/models/
+          retention-days: 90
+
+  # Task 13: owner's Aleppo field sites. Data once, then 2 sites x 3 potato prices in parallel.
+  aleppo-data:
+    if: inputs.experiment == 'aleppo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --python 3.11 --all-extras --locked
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw/cache
+          key: raw-api-${{ hashFiles('configs/sites/*.yaml') }}
+          restore-keys: raw-api-
+      - name: Weather and soil (30 years) for both sites
+        run: uv run python -m potato_opt.optimize.field fetch --full
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aleppo-processed-data
+          path: data/processed/
+          retention-days: 7
+
+  aleppo:
+    if: inputs.experiment == 'aleppo'
+    needs: aleppo-data
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [aleppo_south_tel_hadya, aleppo_west_atarib]
+        price: [low, base, high]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --python 3.11 --all-extras --locked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: aleppo-processed-data
+          path: data/processed/
+      - name: DE plan for ${{ matrix.site }} at the ${{ matrix.price }} potato price
+        env:
+          SITE: ${{ matrix.site }}
+          PRICE: ${{ matrix.price }}
+        run: uv run python -m potato_opt.optimize.field run --full --site "$SITE" --price "$PRICE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: aleppo-run-${{ matrix.site }}-${{ matrix.price }}
+          path: experiments/results/aleppo/full/
+          retention-days: 90
+
+  aleppo-report:
+    if: inputs.experiment == 'aleppo'
+    needs: aleppo
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --python 3.11 --all-extras --locked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: aleppo-run-*
+          merge-multiple: true
+          path: experiments/results/aleppo/full/
+      - name: Benchmark comparison and price sensitivity
+        run: uv run python -m potato_opt.optimize.field report --full
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aleppo-summary
+          path: experiments/results/aleppo/full/
           retention-days: 90

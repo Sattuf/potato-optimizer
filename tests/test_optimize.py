@@ -75,6 +75,17 @@ def test_profit_arithmetic(prices) -> None:
     )
 
 
+def test_other_costs_are_added_once(prices) -> None:
+    with_other = prices.model_copy(update={"other_costs_per_ha": 1234.0})
+    res = _result(yield_t_ha=40.0, irrigation_mm=400.0)
+    assert season_cost(PLAN, 400.0, with_other) == pytest.approx(
+        season_cost(PLAN, 400.0, prices) + 1234.0
+    )
+    assert season_profit(PLAN, res, with_other) == pytest.approx(
+        season_profit(PLAN, res, prices) - 1234.0
+    )
+
+
 def test_summarize_mean_and_p10(prices) -> None:
     results = [_result(y, 400.0) for y in (20, 30, 40, 50, 60)]
     ev = summarize(PLAN, results, prices)

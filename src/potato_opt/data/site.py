@@ -31,7 +31,11 @@ def load_site_data(site_path: str | Path, processed_dir: str | Path) -> tuple[Si
     Returns:
         The ``Site`` and the full daily weather DataFrame.
     """
-    config = load_site(site_path)
+    return load_processed(load_site(site_path), processed_dir)
+
+
+def load_processed(config: SiteConfig, processed_dir: str | Path) -> tuple[Site, pd.DataFrame]:
+    """Like ``load_site_data`` but for a ``SiteConfig`` already in memory."""
     folder = Path(processed_dir)
     soil = SoilSchema.validate(pd.read_parquet(folder / f"soil_{config.name}.parquet"))
     weather = WeatherSchema.validate(pd.read_parquet(folder / f"weather_{config.name}.parquet"))

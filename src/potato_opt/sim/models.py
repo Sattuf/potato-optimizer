@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
@@ -59,6 +60,8 @@ class SimResult:
     ``biomass_t_ha`` is final dry biomass, also scaled by the nitrogen factor (so the
     harvest index yield/biomass does not depend on nitrogen).
     Stage dates are ``None`` if the crop never reached that stage.
+    ``et_mm`` is seasonal evapotranspiration (crop transpiration + soil evaporation),
+    the quantity FAO's "crop water requirement" ranges refer to; NaN when unknown.
     """
 
     year: int
@@ -74,6 +77,7 @@ class SimResult:
     n_kg_ha: float
     n_effective_kg_ha: float
     daily: pd.DataFrame | None = None
+    et_mm: float = math.nan
 
 
 def plan_to_columns(plan: Plan, max_n_doses: int) -> dict[str, float]:

@@ -218,6 +218,9 @@ class PricesConfig(StrictModel):
     n_price_per_kg: float = Field(ge=0)
     seed_price_per_t: float = Field(ge=0)
     seed_tuber_mass_g: float = Field(gt=0)
+    # Costs that do not depend on the plan (rent, labour, pesticides, harvest, ...).
+    # They lower profit but never change which plan is best (except via the budget).
+    other_costs_per_ha: float = Field(default=0.0, ge=0)
 
 
 class PlanBounds(StrictModel):
