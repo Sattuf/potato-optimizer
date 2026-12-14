@@ -162,3 +162,11 @@ def test_surrogate_evaluator_uses_same_nitrogen_and_profit(site_and_weather, cfg
     )
     assert ev.mean_yield == pytest.approx(50.0 * factor)
     assert ev.mean_water == pytest.approx(400.0)
+
+
+def test_samples_respect_first_stage_bound(cfgs) -> None:
+    cfg, base = cfgs
+    df = sample_inputs(cfg, base, 200)
+    assert df["smt1_pct"].min() >= base.bounds.smt1_pct.low
+    assert df["smt2_pct"].min() < base.bounds.smt1_pct.low  # other stages keep their range
+    assert sample_inputs(cfg, base, 0, source="failure_region").empty

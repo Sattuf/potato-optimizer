@@ -173,13 +173,14 @@ def knee_point(table: pd.DataFrame) -> int:
 
 
 def plot_front(table: pd.DataFrame, path: Path, currency: str) -> None:
-    """Scatter + step line of the Pareto front, knee point labelled."""
+    """Scatter of the Pareto front, knee point labelled."""
     fig, ax = plt.subplots(figsize=(7, 4.5), dpi=150)
-    ax.plot(table["mean_water_mm"], table["mean_profit"], color=SERIES_COLOR, linewidth=2, zorder=2)
+    # Markers only: the front is a set of separate plans. A line would suggest plans in
+    # the gaps (water comes in irrigation-event steps, so some water levels have none).
     ax.scatter(
         table["mean_water_mm"],
         table["mean_profit"],
-        s=36,
+        s=40,
         color=SERIES_COLOR,
         edgecolors="white",
         linewidths=2,
