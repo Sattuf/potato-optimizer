@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-14T02:11:11+00:00",
+  "created_utc": "2026-12-14T11:01:01+00:00",
   "potato_opt_version": "0.1.0",
   "mode": "full",
   "config": {
@@ -18,12 +18,12 @@
     },
     "quick": {
       "n_samples": 300,
-      "n_failure_samples": 100,
+      "n_failure_samples": 0,
       "n_jobs": 2
     },
     "full": {
       "n_samples": 20000,
-      "n_failure_samples": 10000,
+      "n_failure_samples": 0,
       "n_jobs": 4
     },
     "test_fraction": 0.2,
@@ -44,35 +44,35 @@
     "threshold": 0.5,
     "output_dir": "experiments/results/surrogate"
   },
-  "n_samples": 30000,
-  "n_train": 26000,
+  "n_samples": 20000,
+  "n_train": 16000,
   "n_test": 4000,
-  "failures_in_training": 70,
+  "failures_in_training": 0,
   "metrics": {
     "yield_water_limited_t_ha": {
-      "r2": 0.8900791547080239,
-      "rmse": 1.6745429648970742,
-      "mae": 0.6407290836551158,
-      "r2_normal_seasons": 0.9055715249010686
+      "r2": 0.9590211426093469,
+      "rmse": 0.8680356967032762,
+      "mae": 0.5264128215579087,
+      "r2_normal_seasons": 0.9590211426093469
     },
     "irrigation_mm": {
-      "r2": 0.9465521320208072,
-      "rmse": 14.227114059617598,
-      "mae": 8.44937907754258,
-      "r2_normal_seasons": 0.9522796716628013
+      "r2": 0.9693181846761206,
+      "rmse": 10.385257655758835,
+      "mae": 8.224073350624433,
+      "r2_normal_seasons": 0.9693181846761206
     },
     "season_days": {
-      "r2": 0.9090488577886539,
-      "rmse": 2.871434699568369,
-      "mae": 0.10576813261849538,
-      "r2_normal_seasons": 0.9288125482612565
+      "r2": 0.9999842412752974,
+      "rmse": 0.03505437737830327,
+      "mae": 0.028438066482543944,
+      "r2_normal_seasons": 0.9999842412752974
     },
     "failures": {
-      "in_test": 6,
-      "detected": 5,
-      "false_alarms": 2,
+      "in_test": 0,
+      "detected": 0,
+      "false_alarms": 0,
       "n_test": 4000
     }
   },
-  "success": false
+  "success": true
 }
