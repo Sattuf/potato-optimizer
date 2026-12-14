@@ -1,0 +1,10 @@
+# PLACEHOLDER prices: currency and real market prices are an open decision of the
+# project owner. Replace with Ministry of Agriculture / wholesale market / FAOSTAT data.
+name: placeholder_usd
+placeholder: true
+currency: USD
+potato_price_per_t: 250.0          # farm-gate price of fresh potatoes
+water_price_per_m3: 0.10           # pumping / delivery cost
+n_price_per_kg: 1.20               # price per kg of nitrogen (not per kg of fertiliser product)
+seed_price_per_t: 600.0            # certified seed tubers
+seed_tuber_mass_g: 50.0            # average seed piece mass (converts plants/ha to t/ha)

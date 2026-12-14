@@ -16,6 +16,7 @@ dependencies = [
     "pandera==0.36.0",
     "pyarrow==26.0.1",
     "pydantic==2.14.4",
+    "pymoo==0.6.2",
     "pyyaml==6.0.4",
     "scipy==1.17.1",
 ]
@@ -61,6 +62,8 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "D", "ANN"]
+# pymoo's math notation (X, F, G) and its untyped callback/kwargs interfaces.
+"src/potato_opt/optimize/**" = ["N803", "N806", "ANN401"]
 
 [tool.mypy]
 python_version = "3.11"
@@ -69,5 +72,5 @@ mypy_path = "src"
 packages = ["potato_opt"]
 
 [[tool.mypy.overrides]]
-module = ["aquacrop", "aquacrop.*", "scipy", "scipy.*"]
+module = ["aquacrop", "aquacrop.*", "scipy", "scipy.*", "pymoo", "pymoo.*"]
 ignore_missing_imports = true

@@ -1,0 +1,27 @@
+# Single-objective optimization problem (task 6): which plan maximizes profit?
+name: optimize_de
+seed: 20261216
+site: configs/sites/al_ghab.yaml
+processed_dir: data/processed
+cultivar: configs/cultivars/potato_local.yaml
+prices: configs/prices/placeholder_usd.yaml
+objective: mean_profit          # or p10_profit (risk-averse farmer)
+# Decision variable bounds (placeholder: spring season).
+bounds:
+  placeholder: true
+  planting_doy: {low: 40, high: 90}
+  plant_density_per_ha: {low: 30000, high: 60000}
+  smt_pct: {low: 10, high: 90}
+  n_splits: 2
+  n_dose_kg_ha: {low: 0, high: 150}
+  n_dose_dap: {low: 0, high: 80}
+# Farmer's conditions (constraints g(x) <= 0). Placeholder values.
+constraints:
+  placeholder: true
+  max_mean_irrigation_mm: 500
+  max_mean_cost_per_ha: 2500
+  max_total_n_kg_ha: 250
+quick: {years: {first: 2022, last: 2024}, n_evals: 100, n_random: 100, pop_size: 10, n_jobs: 2}
+full: {years: {first: 2005, last: 2024}, n_evals: 1000, n_random: 1000, pop_size: 20, n_jobs: 4}
+de: {variant: "DE/rand/1/bin", CR: 0.7, F: 0.8}
+output_dir: experiments/results/optimize
