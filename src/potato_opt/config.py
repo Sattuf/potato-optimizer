@@ -226,10 +226,15 @@ class PlanBounds(StrictModel):
     placeholder: bool
     planting_doy: Range
     plant_density_per_ha: Range
-    smt_pct: Range
+    smt1_pct: Range  # first stage (establishment): seedlings die if the soil dries too far
+    smt_pct: Range  # stages 2-4
     n_splits: int = Field(ge=0)
     n_dose_kg_ha: Range
     n_dose_dap: Range
+
+    def smt_ranges(self) -> list[Range]:
+        """Irrigation-threshold range of each of the four growth stages, in order."""
+        return [self.smt1_pct, self.smt_pct, self.smt_pct, self.smt_pct]
 
 
 class FarmConstraints(StrictModel):

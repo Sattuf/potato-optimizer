@@ -49,11 +49,13 @@ def sample_inputs(
     covering the space far more evenly than plain random sampling.
     """
     b = base.bounds
-    lows = [b.planting_doy.low, b.plant_density_per_ha.low] + [b.smt_pct.low] * 4
-    highs = [b.planting_doy.high, b.plant_density_per_ha.high] + [b.smt_pct.high] * 4
+    lows = [b.planting_doy.low, b.plant_density_per_ha.low] + [r.low for r in b.smt_ranges()]
+    highs = [b.planting_doy.high, b.plant_density_per_ha.high] + [r.high for r in b.smt_ranges()]
     seed = cfg.seed + SOURCES.index(source)
     if source == "failure_region":
         highs[2] = min(highs[2], cfg.failure_region.smt1_max_pct)
+    if n == 0:
+        return pd.DataFrame(columns=["source", "year", *PLAN_FEATURES])
     unit = qmc.LatinHypercube(d=len(lows), seed=seed).random(n)
     frame = pd.DataFrame(qmc.scale(unit, lows, highs), columns=PLAN_FEATURES)
     frame["planting_doy"] = frame["planting_doy"].round()
@@ -99,13 +101,11 @@ def generate(config_path: Path, *, quick: bool) -> Path:
     base = load_yaml_model(cfg.base_config, OptimizeConfig)
     settings = cfg.quick if quick else cfg.full
     out_dir = cfg.output_dir / ("quick" if quick else "full")
-    inputs = pd.concat(
-        [
-            sample_inputs(cfg, base, settings.n_samples, source="uniform"),
-            sample_inputs(cfg, base, settings.n_failure_samples, source="failure_region"),
-        ],
-        ignore_index=True,
-    )
+    parts = [
+        sample_inputs(cfg, base, settings.n_samples, source="uniform"),
+        sample_inputs(cfg, base, settings.n_failure_samples, source="failure_region"),
+    ]
+    inputs = pd.concat([p for p in parts if not p.empty], ignore_index=True)
     size = max(1, min(MAX_CHUNK_SIZE, len(inputs) // (settings.n_jobs * CHUNKS_PER_WORKER)))
     chunk_dir = out_dir / "chunks" / f"n{len(inputs)}_size{size}"
     chunk_dir.mkdir(parents=True, exist_ok=True)
