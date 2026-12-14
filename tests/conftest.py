@@ -25,3 +25,27 @@ def power_payload() -> dict[str, Any]:
 def soil_payload() -> dict[str, Any]:
     """Real SoilGrids v2.0 response, Al-Ghab, six standard depths."""
     return json.loads((FIXTURES / "soilgrids_alghab.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="session")
+def site_and_weather():  # -> tuple[Site, pd.DataFrame]
+    """Real Al-Ghab soil and 2015-2016 weather (committed CSV fixtures)."""
+    import pandas as pd
+
+    from potato_opt.config import load_site
+    from potato_opt.data.schemas import SoilSchema, WeatherSchema
+    from potato_opt.data.site import Site
+
+    soil = SoilSchema.validate(pd.read_csv(FIXTURES / "soil_al_ghab.csv"))
+    weather = WeatherSchema.validate(
+        pd.read_csv(FIXTURES / "weather_al_ghab_2015_2016.csv", parse_dates=["date"])
+    )
+    config = load_site(ROOT / "configs/sites/al_ghab.yaml")
+    return Site(config=config, soil=soil, elevation_m=0.0), weather
+
+
+@pytest.fixture(scope="session")
+def cultivar():
+    from potato_opt.config import load_cultivar
+
+    return load_cultivar(ROOT / "configs/cultivars/potato_local.yaml")

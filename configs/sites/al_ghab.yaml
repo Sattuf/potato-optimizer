@@ -16,3 +16,10 @@ soil:
   source: soilgrids
   properties: [bdod, clay, sand, silt, soc]
   depths: ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm", "100-200cm"]
+management:
+  # PLACEHOLDER: dominant irrigation method is an open decision.
+  placeholder: true
+  irrigation_method: drip
+  application_efficiency_pct: 90   # typical drip efficiency (FAO Irrigation & Drainage Paper 24/56 range)
+  max_irrigation_event_mm: 25      # AquaCrop-OSPy default MaxIrr
+  season_max_days: 250             # simulation window after planting; the crop stops at maturity
