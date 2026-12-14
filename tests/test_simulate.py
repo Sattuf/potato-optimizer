@@ -37,6 +37,7 @@ def test_one_season_plausible_and_fast(site_and_weather, cultivar) -> None:
     assert lo <= res.yield_t_ha <= hi
     assert res.irrigation_mm > 0
     assert res.n_kg_ha == 180
+    assert 0 < res.biomass_t_ha < res.yield_t_ha  # dry biomass < fresh tuber yield
 
 
 def test_stage_dates_are_ordered(site_and_weather, cultivar) -> None:

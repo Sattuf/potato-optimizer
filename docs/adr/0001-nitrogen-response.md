@@ -17,6 +17,8 @@ module. DSSAT SUBSTOR-Potato models N but is an optional later step.
 * `e(dap)`: timing efficiency, a step function of days after planting (early doses are
   partly leached before roots can take them; late doses arrive after tuber bulking).
 * Doses applied after harvest have no effect.
+* The same factor scales final biomass, so the harvest index (yield / biomass) is
+  independent of nitrogen.
 
 All parameters live in `configs/cultivars/*.yaml` under `nitrogen:` with `placeholder: true`.
 

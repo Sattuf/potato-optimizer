@@ -43,6 +43,7 @@ markers = [
 filterwarnings = [
     # third-party code we must not modify (AquaCrop-OSPy)
     "ignore::DeprecationWarning:aquacrop.*",
+    "ignore:invalid escape sequence:DeprecationWarning",
 ]
 
 [tool.ruff]
