@@ -1,0 +1,18 @@
+# PLACEHOLDER site: the real target region is an open decision of the project owner.
+# Al-Ghab plain (Hama governorate, Syria) was chosen as a provisional potato-growing area.
+# The point was moved from Hama city (urban, SoilGrids returns no data) to farmland.
+name: al_ghab
+placeholder: true
+description: "Al-Ghab plain, Hama governorate, Syria (provisional)"
+lat: 35.60
+lon: 36.36
+weather:
+  source: nasa_power
+  start_year: 1995
+  end_year: 2024
+  quick_years: 3
+  max_gap_days: 3
+soil:
+  source: soilgrids
+  properties: [bdod, clay, sand, silt, soc]
+  depths: ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm", "100-200cm"]
