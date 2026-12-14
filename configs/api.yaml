@@ -1,0 +1,39 @@
+# Task 10: settings of the HTTP API. Every limit protects a small server from abuse.
+name: api
+# Any requested point is fetched with these data-source and farm-practice settings.
+site_template:
+  placeholder: true
+  weather: {source: nasa_power, start_year: 1995, end_year: 2024, quick_years: 3, max_gap_days: 3}
+  soil:
+    source: soilgrids
+    properties: [bdod, clay, sand, silt, soc]
+    depths: ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm", "100-200cm"]
+  management:
+    placeholder: true
+    irrigation_method: drip
+    application_efficiency_pct: 90
+    max_irrigation_event_mm: 25
+    season_max_days: 250
+coordinate_decimals: 2            # requests are snapped to ~1 km so nearby farms share a cache entry
+cultivar: configs/cultivars/potato_local.yaml
+prices: configs/prices/placeholder_usd.yaml
+optimize_base: configs/experiments/optimize.yaml   # decision bounds and DE parameters
+surrogate:
+  site: configs/sites/al_ghab.yaml                 # the surrogate is only valid near the site it was trained on
+  models_dir: experiments/results/surrogate/full/models
+  max_distance_km: 10
+limits:
+  max_years: 10
+  max_evals_aquacrop: 200
+  max_evals_surrogate: 3000
+  max_active_jobs: 2
+  max_queued_jobs: 8
+  max_stored_jobs: 200
+  rate_limit_per_minute: 30
+  max_body_bytes: 8192
+defaults:
+  years: 5
+  n_evals_aquacrop: 60
+  n_evals_surrogate: 1500
+  pop_size: 20
+  seed: 20261219
