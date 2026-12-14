@@ -1,0 +1,16 @@
+# Task 7: compare GA, DE, PSO, CMA-ES and Bayesian optimization (TPE) on the same
+# plan problem, with the same evaluation budget and the same seeds (paired runs).
+name: compare
+base_config: configs/experiments/optimize.yaml   # problem: bounds, constraints, prices, objective
+base_seed: 1000                                  # run r uses seed base_seed + r for every algorithm
+algorithms: [GA, DE, PSO, CMAES, BO]
+# All algorithms minimize the same penalized objective:
+#   f(x) = -profit + penalty_per_unit * sum_i max(0, g_i(x)) / limit_i
+penalty_per_unit: 10000.0
+pop_size: 20
+de: {variant: "DE/rand/1/bin", CR: 0.7, F: 0.8}
+cmaes: {sigma: 0.3}                              # initial step in normalized [0, 1] space
+bo: {n_startup_trials: 10}
+quick: {budget: 40, years: {first: 2023, last: 2023}, runs: 3, n_jobs: 2}
+full: {budget: 500, years: {first: 2020, last: 2024}, runs: 30, n_jobs: 4}
+output_dir: experiments/results/compare

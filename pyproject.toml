@@ -10,8 +10,10 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "aquacrop==3.1.2",
+    "cma==4.6.0",
     "httpx==0.29.0",
     "numpy==2.4.6",
+    "optuna==5.1.0",
     "pandas==3.1.2",
     "pandera==0.36.0",
     "pyarrow==26.0.1",
