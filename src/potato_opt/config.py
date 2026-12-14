@@ -375,7 +375,6 @@ class ApiSurrogate(StrictModel):
     site: Path
     models_dir: Path
     max_distance_km: float = Field(gt=0)
-    window_days: int = Field(gt=0)
 
 
 class ApiLimits(StrictModel):
