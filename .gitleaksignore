@@ -1,0 +1,7 @@
+# Findings reviewed by hand and confirmed NOT to be secrets. One exact finding per line
+# (commit:file:rule:line); everything else is still scanned. Keep this list short.
+#
+# 2026-12-14: the Streamlit widget name "min_cost_p10_yield" (a form-field id, not a
+# credential) matched generic-api-key by entropy. The commit lives on the branch
+# task-14-goals, kept on purpose by the project owner as an earlier layer of the system.
+7575e5a5ce9bd9440ceadf4d4c9fd8cad54ec137:app/streamlit_app.py:generic-api-key:185
