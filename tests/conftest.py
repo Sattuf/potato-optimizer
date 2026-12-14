@@ -49,3 +49,27 @@ def cultivar():
     from potato_opt.config import load_cultivar
 
     return load_cultivar(ROOT / "configs/cultivars/potato_local.yaml")
+
+
+@pytest.fixture
+def client_factory(site_and_weather, tmp_path):
+    clients = []
+
+    def make(provider=None, cfg=None, jobs=None):
+        from fastapi.testclient import TestClient
+
+        from potato_opt.api.main import create_app
+        from tests_helpers import api_config
+
+        cfg = cfg or api_config(tmp_path)
+        app = create_app(
+            cfg, site_provider=provider or (lambda lat, lon: site_and_weather), jobs=jobs
+        )
+        c = TestClient(app, raise_server_exceptions=False)
+        c.__enter__()
+        clients.append(c)
+        return c
+
+    yield make
+    for c in clients:
+        c.__exit__(None, None, None)

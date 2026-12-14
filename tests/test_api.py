@@ -4,56 +4,17 @@ import threading
 import time
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from potato_opt.api.main import create_app
 from potato_opt.api.service import JobManager, haversine_km, site_config_for
-from potato_opt.config import ApiConfig, SurrogateConfig, load_yaml_model
+from potato_opt.config import ApiConfig, load_yaml_model
 from potato_opt.data.soil import NoSoilDataError
-from potato_opt.surrogate.features import TARGETS, feature_names
-from potato_opt.surrogate.model import fit
+from tests_helpers import api_config, tiny_surrogate
 
 ROOT = Path(__file__).resolve().parents[1]
 AL_GHAB = {"lat": 35.60, "lon": 36.36}
 POLL_TIMEOUT_S = 240
-
-
-def api_config(tmp_path: Path, **limits: int) -> ApiConfig:
-    cfg = load_yaml_model(ROOT / "configs/api.yaml", ApiConfig)
-    surrogate = cfg.surrogate.model_copy(
-        update={"site": ROOT / cfg.surrogate.site, "models_dir": tmp_path / "no_models"}
-    )
-    return cfg.model_copy(
-        update={
-            "cultivar": ROOT / cfg.cultivar,
-            "prices": ROOT / cfg.prices,
-            "optimize_base": ROOT / cfg.optimize_base,
-            "surrogate": surrogate,
-            "limits": cfg.limits.model_copy(update=limits),
-        }
-    )
-
-
-@pytest.fixture
-def client_factory(site_and_weather, tmp_path):
-    clients = []
-
-    def make(provider=None, cfg=None, jobs=None):
-        cfg = cfg or api_config(tmp_path)
-        app = create_app(
-            cfg, site_provider=provider or (lambda lat, lon: site_and_weather), jobs=jobs
-        )
-        c = TestClient(app, raise_server_exceptions=False)
-        c.__enter__()
-        clients.append(c)
-        return c
-
-    yield make
-    for c in clients:
-        c.__exit__(None, None, None)
 
 
 def wait_for(client: TestClient, job_id: str) -> dict:
@@ -96,21 +57,9 @@ def test_send_conditions_receive_plan(client_factory) -> None:
     assert "prices" not in res["placeholders"]  # the request gave its own price
 
 
-def _tiny_surrogate(models_dir: Path) -> None:
-    """A real (tiny) surrogate with constant-ish answers, saved where the API looks."""
-    cfg = load_yaml_model(ROOT / "configs/experiments/surrogate.yaml", SurrogateConfig)
-    cfg = cfg.model_copy(update={"xgboost": {**cfg.xgboost, "n_estimators": 3}})
-    rng = np.random.default_rng(0)
-    data = pd.DataFrame({f: rng.uniform(0, 100, 60) for f in feature_names(cfg.n_blocks)})
-    answers = {"yield_water_limited_t_ha": 45.0, "irrigation_mm": 400.0, "season_days": 110.0}
-    for target in TARGETS:
-        data[target] = answers[target] + rng.normal(0, 1, len(data))
-    fit(data, cfg, tbase=2.0, tupp=26.0).save(models_dir)
-
-
 def test_surrogate_used_near_its_site(client_factory, tmp_path) -> None:
     cfg = api_config(tmp_path)
-    _tiny_surrogate(cfg.surrogate.models_dir)
+    tiny_surrogate(cfg.surrogate.models_dir)
     client = client_factory(cfg=cfg)
     site = client.get("/sites/35.6/36.36").json()
     assert site["surrogate_available"] is True
@@ -187,9 +136,14 @@ def test_body_size_limit(client_factory, tmp_path) -> None:
 
 
 def test_rate_limit(client_factory, tmp_path) -> None:
-    client = client_factory(cfg=api_config(tmp_path, rate_limit_per_minute=3))
-    codes = [client.get("/jobs/00000000-0000-4000-8000-000000000000").status_code for _ in range(5)]
-    assert codes == [404, 404, 404, 429, 429]
+    cfg = api_config(tmp_path, rate_limit_per_minute=3, poll_rate_limit_per_minute=6)
+    client = client_factory(cfg=cfg)
+    codes = [client.get("/sites/35.6/36.36").status_code for _ in range(5)]
+    assert codes == [200, 200, 200, 429, 429]
+    # status polling has its own, larger budget: a UI waiting on a job is not blocked ...
+    unknown = "/jobs/00000000-0000-4000-8000-000000000000"
+    polls = [client.get(unknown).status_code for _ in range(8)]
+    assert polls == [404] * 6 + [429, 429]  # ... but it is still limited
     assert client.get("/health").status_code == 200  # health checks are never limited
 
 

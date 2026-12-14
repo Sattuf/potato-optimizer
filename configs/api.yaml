@@ -29,7 +29,8 @@ limits:
   max_active_jobs: 2
   max_queued_jobs: 8
   max_stored_jobs: 200
-  rate_limit_per_minute: 30
+  rate_limit_per_minute: 30        # POST /optimize and GET /sites (expensive)
+  poll_rate_limit_per_minute: 240  # GET /jobs/{id} (cheap; a UI polls about once a second)
   max_body_bytes: 8192
 defaults:
   years: 5

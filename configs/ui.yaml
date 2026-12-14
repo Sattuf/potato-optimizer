@@ -1,0 +1,9 @@
+# Task 11: Streamlit UI settings. The API address can be overridden with POTATO_API_URL.
+name: ui
+api_url: http://localhost:8000
+poll_interval_s: 1.0
+timeout_s: 120
+presets:
+  - {label: "Al-Ghab plain, Hama (surrogate available)", lat: 35.60, lon: 36.36}
+  - {label: "Homs countryside", lat: 34.75, lon: 36.60}
+  - {label: "Aleppo, Al-Safira plain", lat: 36.07, lon: 37.37}

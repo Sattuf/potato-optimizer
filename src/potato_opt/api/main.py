@@ -15,7 +15,8 @@ Security measures (all limits in ``configs/api.yaml``):
 
 * every input validated by pydantic (unknown fields and NaN rejected);
 * request bodies over ``max_body_bytes`` refused (413);
-* per-client rate limit (429) and bounded job queue (503);
+* per-client rate limits (429): strict for work, generous for status polling;
+* bounded job queue (503);
 * errors return a short message and a reference id, never a stack trace;
 * security headers on every response; no CORS (the UI calls the API server-side).
 """
@@ -126,6 +127,16 @@ def create_app(
         cfg.limits.max_active_jobs, cfg.limits.max_queued_jobs, cfg.limits.max_stored_jobs
     )
     limiter = RateLimiter(cfg.limits.rate_limit_per_minute)
+    poll_limiter = RateLimiter(cfg.limits.poll_rate_limit_per_minute)
+
+    def _allowed(request: Request) -> bool:
+        path = request.url.path
+        if path == "/health":
+            return True
+        client = request.client.host if request.client else "unknown"
+        if request.method == "GET" and path.startswith("/jobs/"):
+            return poll_limiter.allow(client)
+        return limiter.allow(client)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -149,9 +160,7 @@ def create_app(
             response: Response = _error(status.HTTP_413_CONTENT_TOO_LARGE, "request body too large")
         elif length is None and request.method in {"POST", "PUT", "PATCH"}:
             response = _error(status.HTTP_411_LENGTH_REQUIRED, "content-length required")
-        elif request.url.path != "/health" and not limiter.allow(
-            request.client.host if request.client else "unknown"
-        ):
+        elif not _allowed(request):
             response = _error(status.HTTP_429_TOO_MANY_REQUESTS, "too many requests, slow down")
         else:
             response = await call_next(request)
