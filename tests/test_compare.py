@@ -1,6 +1,7 @@
 """Task 7: fairness of the comparison harness and correctness of the statistics."""
 
 from pathlib import Path
+from typing import ClassVar
 
 import numpy as np
 import pandas as pd
@@ -121,3 +122,21 @@ def test_summary_detects_clear_winner(tmp_path) -> None:
     out = tmp_path / "conv.png"
     plot_convergence(convergence_curves(traces), out)
     assert out.stat().st_size > 0
+
+
+def test_best_feasible_profit_carries_forward(cfgs) -> None:
+    from potato_opt.optimize.compare import trace_frame
+
+    class Fake:
+        trace: ClassVar[list[dict[str, float]]] = [
+            {"n_eval": 1, "f": -5.0, "profit": 5.0, "feasible": 1.0},
+            {"n_eval": 2, "f": 100.0, "profit": 9.0, "feasible": 0.0},  # infeasible
+            {"n_eval": 3, "f": -7.0, "profit": 7.0, "feasible": 1.0},
+            {"n_eval": 4, "f": 100.0, "profit": 9.0, "feasible": 0.0},  # infeasible
+        ]
+
+    df = trace_frame(Fake(), "DE", 0)
+    assert list(df["best_feasible_profit"]) == [5.0, 5.0, 7.0, 7.0]
+    summary = summarize(df)
+    assert summary["table"]["DE"]["runs_with_feasible"] == 1.0
+    assert summary["table"]["DE"]["best_feasible_profit_mean"] == 7.0
