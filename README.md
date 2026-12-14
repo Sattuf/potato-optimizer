@@ -26,7 +26,7 @@ With Docker (nothing else needed):
 docker compose up --build
 ```
 
-UI: http://localhost:8501 · API docs: http://localhost:8000/docs
+UI: http://localhost:8501 - API docs: http://localhost:8000/docs
 
 Without Docker (two terminals):
 
